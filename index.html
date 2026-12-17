@@ -668,6 +668,17 @@ body.ny-hat #topAvatar::before,body.ny-hat #profAvatar::before,body.ny-hat .logo
 body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:-5px;height:8px;pointer-events:none;background:radial-gradient(circle at 50% 100%,#fff 5px,transparent 6px) 0 0/16px 8px repeat-x;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .nybox{border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}.nybox h4{margin:0 0 4px}#nyOpts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
 
+/* ---------- чужие профили ---------- */
+.uprof{display:flex;gap:26px;align-items:center;padding:18px 0 14px;flex-wrap:wrap}
+.uprof .avatar{width:140px;height:140px;font-size:56px;border-width:3px;flex:none}
+.authlink{display:inline-flex;align-items:center;margin-top:6px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.authlink:hover{background:rgba(255,255,255,.32)}
+.hist{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.hist:last-child{border-bottom:0}
+.hist time{color:var(--muted);font-size:12px;white-space:nowrap;min-width:108px}
+.hist img{width:56px;height:56px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:6px}
+@media (max-width:820px){.uprof{justify-content:center;text-align:center}.uprof .avatar{width:110px;height:110px;font-size:44px}.hist{flex-direction:column;gap:2px}}
+
 /* ---------- «жидкое стекло» как в iOS: линза увеличивает то, что под ней ---------- */
 @property --x{syntax:'<length>';inherits:true;initial-value:0px}
 @property --w{syntax:'<length>';inherits:true;initial-value:0px}
@@ -812,7 +823,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
   <div class="fbody">
     <div class="fcard">
       <div class="cover art" id="fCover"><svg><use href="#i-note"/></svg></div>
-      <div class="finfo"><div style="flex:1;min-width:0"><h3 class="t-title" id="fTitle"></h3><div class="t-art" id="fArtist"></div></div><button class="icon-btn" id="fLike" style="font-size:26px"><svg><use href="#i-heart-o"/></svg></button></div>
+      <div class="finfo"><div style="flex:1;min-width:0"><h3 class="t-title" id="fTitle"></h3><div class="t-art" id="fArtist"></div><button class="authlink" id="fOwner" hidden></button></div><button class="icon-btn" id="fLike" style="font-size:26px"><svg><use href="#i-heart-o"/></svg></button></div>
       <div class="ctrl">
         <div class="seek"><span id="fCur">0:00</span><input type="range" id="fSeek" min="0" max="1000" value="0"><span id="fDur">0:00</span></div>
         <div class="ctrl-btns">
@@ -1118,7 +1129,78 @@ function bindRows(root){
 }
 
 /* ---------- navigation ---------- */
-function go(v, arg = null){ view = v; viewArg = arg; $('#main').scrollTop = 0; render(); }
+let navPrev = { v: 'home', a: null };
+function go(v, arg = null){ if (v !== view || arg !== viewArg) navPrev = { v: view, a: viewArg }; view = v; viewArg = arg; $('#main').scrollTop = 0; render(); }
+function openUser(id){ if (me && id === me.id) go('profile'); else go('user', id); }
+function bindUsers(root){
+  root.querySelectorAll('[data-user]').forEach(b => b.onclick = () => openUser(b.dataset.user));
+  root.querySelectorAll('[data-bigav]').forEach(b => b.onclick = () => { const u = users.find(x => x.id === b.dataset.bigav); if (u && u.avatar) openSheet(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:20px;display:block">`); });
+}
+const peopleHtml = s => {
+  const list = users.filter(u => (!u.blocked || isStaff(me)) && (u.login + ' ' + u.name).toLowerCase().includes(s)).slice(0, 12);
+  return list.length ? `<h2>Люди</h2>` + list.map(u => { const n = tracks.filter(t => ownerOf(t) === u.id).length;
+    return `<div class="ucard" data-user="${u.id}" style="cursor:pointer;align-items:center">${avHtml(u)}<div class="grow"><b>${esc(u.name)}</b> <span class="muted">@${esc(u.login)}</span><span class="role ${u.role}">${ROLE[u.role]}</span><div class="muted" style="font-size:12px;margin-top:2px">${n} ${plural(n)}</div></div></div>`; }).join('') : '';
+};
+/* журнал изменений профиля (видит только Команда) */
+function logEv(userId, type, extra){
+  if (!SB || !userId) return;
+  const ev = Object.assign({ id: uid(), userId, type, at: Date.now(), by: me ? me.login : '' }, extra || {});
+  SB.from('a1_docs').insert({ kind: 'hist', id: ev.id, user_id: userId, data: ev }).then(() => {}, () => {});
+}
+function userViewHtml(id){
+  const back = `<div class="actions" style="margin-top:12px"><button class="btn ghost" id="uBack">‹ Назад</button></div>`;
+  const u = users.find(x => x.id === id);
+  if (!u) return back + `<div class="drop"><p>Профиль не найден</p></div>`;
+  const list = tracks.filter(t => ownerOf(t) === id).sort((a, b) => b.added - a.added);
+  curList = list.map(t => t.id);
+  const rc = u.role === 'team' ? ' r-team' : u.role === 'admin' ? ' r-admin' : '';
+  const av = `<div class="avatar${rc}" ${u.avatar ? `data-bigav="${u.id}" style="background-image:url(${u.avatar});cursor:pointer"` : ''}>${u.avatar ? '' : esc((u.name || u.login).trim().charAt(0).toUpperCase())}</div>`;
+  const total = list.reduce((s, t) => s + (t.duration || 0), 0);
+  return back + `<div class="uprof">${av}<div style="min-width:0"><small class="muted" style="font-weight:700;font-size:13px">Профиль</small>
+    <h1 style="margin:6px 0 4px;word-break:break-word">${esc(u.name)}</h1>
+    <div class="muted">@${esc(u.login)}<span class="role ${u.role}">${ROLE[u.role]}</span>${u.blocked ? '<span class="tag-blk">Заблокирован</span>' : ''}</div>
+    <div class="muted" style="margin-top:6px;font-size:13px">${list.length} ${plural(list.length)}${total ? ' · ' + Math.round(total / 60) + ' мин' : ''} · на сервисе с ${new Date(u.created).toLocaleDateString('ru-RU')}</div></div></div>
+    ${list.length ? `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button></div>` : ''}
+    ${isTeam(me) ? `<div class="setcard" id="teamInfo"><h3>Служебная информация · только Команда</h3><p class="muted">Загрузка…</p></div>` : ''}
+    <h2>Загруженные треки</h2>` + (list.length ? rowsHtml(list) : `<div class="drop"><p>Этот пользователь пока ничего не загрузил</p></div>`);
+}
+const HIST_T = { name: 'Имя', avatar: 'Аватарка', pw: 'Пароль', email: 'Почта', trackedit: 'Трек изменён', role: 'Роль', block: 'Блокировка', unblock: 'Разблокировка' };
+async function loadTeamInfo(id){
+  const box = $('#teamInfo'); if (!box || !SB) return;
+  const [h, c] = await Promise.all([
+    SB.from('a1_docs').select('data').eq('kind', 'hist').eq('user_id', id),
+    SB.from('a1_contacts').select('email').eq('user_id', id).maybeSingle()]);
+  if (!$('#teamInfo') || view !== 'user' || viewArg !== id) return;
+  const u = users.find(x => x.id === id); if (!u) return;
+  const ev = (h.data || []).map(x => x.data).filter(Boolean).sort((a, b) => b.at - a.at);
+  const lastPw = ev.find(e => e.type === 'pw'), real = c && c.data && c.data.email;
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><span style="text-align:right;word-break:break-all">${v}</span></div>`;
+  const line = e => {
+    let b = '';
+    if (e.type === 'name') b = `Сменил(а) имя: «${esc(e.old)}» → «${esc(e.new)}»`;
+    else if (e.type === 'avatar') b = `Сменил(а) аватарку. Старая: ` + (typeof e.old === 'string' && e.old.startsWith('data:image/') ? `<img src="${esc(e.old)}" alt="">` : 'не было');
+    else if (e.type === 'pw') b = 'Сменил(а) пароль';
+    else if (e.type === 'email') b = `Почта: ${esc(e.old || 'не было')} → ${esc(e.new || 'удалена')}`;
+    else if (e.type === 'trackedit') b = `Изменён трек: «${esc(e.old)}» → «${esc(e.new)}»${e.by ? ' (@' + esc(e.by) + ')' : ''}`;
+    else if (e.type === 'role') b = `Роль: ${esc(ROLE[e.old] || e.old)} → ${esc(ROLE[e.new] || e.new)}${e.by ? ' (выдал @' + esc(e.by) + ')' : ''}`;
+    else if (e.type === 'block') b = `Заблокирован${e.by ? ' (@' + esc(e.by) + ')' : ''}${e.reason ? ': ' + esc(e.reason) : ''}`;
+    else if (e.type === 'unblock') b = `Разблокирован${e.by ? ' (@' + esc(e.by) + ')' : ''}`;
+    else return '';
+    return `<div class="hist"><time>${dt(e.at)}</time><span>${b}</span></div>`;
+  };
+  const dels = ev.filter(e => e.type === 'trackdel'), rest = ev.filter(e => e.type !== 'trackdel').map(line).join('');
+  box.innerHTML = `<h3>Служебная информация · только Команда</h3>
+    ${kv('ID', esc(u.id))}${kv('Логин', '@' + esc(u.login))}${kv('Текущее имя', esc(u.name))}${kv('Роль', ROLE[u.role])}
+    ${kv('Регистрация', dt(u.created))}
+    ${kv('Почта', real ? esc(real) : (u.email ? esc(u.email.mask) + ' <span class="muted">(полный адрес недоступен)</span>' : 'не указана'))}
+    ${kv('Согласие с политикой', u.consent ? dt(u.consent.at) : '—')}
+    ${kv('Последняя смена пароля', lastPw ? dt(lastPw.at) : '<span class="muted">нет записей (мог не менять или менял через восстановление)</span>')}
+    ${u.blocked ? kv('Блокировка', `${dt(u.blocked.at)} · @${esc(u.blocked.by || '')}${u.blocked.reason ? ' · ' + esc(u.blocked.reason) : ''}`) : ''}
+    <div class="adm-h">Удалённые треки (${dels.length})</div>
+    ${dels.length ? dels.map(e => `<div class="hist"><time>${dt(e.at)}</time><span>«${esc(e.title)}» — ${esc(e.artist)}${e.by ? ' <span class="muted">(удалил @' + esc(e.by) + ')</span>' : ''}</span></div>`).join('') : '<p class="muted" style="font-size:13px">Удалённых треков нет</p>'}
+    <div class="adm-h">История изменений</div>
+    ${rest || '<p class="muted" style="font-size:13px">Изменений пока не записано. Журнал ведётся с момента этого обновления.</p>'}`;
+}
 $$('[data-nav]').forEach(b => b.onclick = () => go(b.dataset.nav));
 
 /* ---------- нижняя панель: стеклянную капсулу можно зажать и провести к другой вкладке ---------- */
@@ -1278,6 +1360,8 @@ function setNowPlaying(t){
   ['#pArtist','#mArtist','#fArtist'].forEach(i => set(i, t ? t.artist : 'Выберите трек'));
   ['#pCover','#mCover','#fCover'].forEach(i => { const e = $(i); e.setAttribute('style', t ? coverStyle(t) : ''); e.innerHTML = t && t.cover ? '' : ic('note'); });
   document.title = t ? `${t.title} — ${t.artist}` : 'A1bekovMusic';
+  { const ow = t && users.find(u => u.id === ownerOf(t)), ob = $('#fOwner');
+    if (ob){ ob.hidden = !ow; if (ow) ob.textContent = 'Профиль: ' + ow.name + ' ›'; } }
   fullSync(t);
   if ('mediaSession' in navigator && t){
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: 'A1bekovMusic', artwork: t.cover ? [{ src: t.cover, sizes: '400x400', type: 'image/jpeg' }] : [] });
