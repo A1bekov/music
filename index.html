@@ -823,7 +823,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
   <div class="fbody">
     <div class="fcard">
       <div class="cover art" id="fCover"><svg><use href="#i-note"/></svg></div>
-      <div class="finfo"><div style="flex:1;min-width:0"><h3 class="t-title" id="fTitle"></h3><div class="t-art" id="fArtist"></div><button class="authlink" id="fOwner" hidden></button></div><button class="icon-btn" id="fLike" style="font-size:26px"><svg><use href="#i-heart-o"/></svg></button></div>
+      <div class="finfo"><div style="flex:1;min-width:0"><h3 class="t-title" id="fTitle"></h3><div class="t-art" id="fArtist"></div></div><button class="icon-btn" id="fLike" style="font-size:26px"><svg><use href="#i-heart-o"/></svg></button></div>
       <div class="ctrl">
         <div class="seek"><span id="fCur">0:00</span><input type="range" id="fSeek" min="0" max="1000" value="0"><span id="fDur">0:00</span></div>
         <div class="ctrl-btns">
@@ -1371,8 +1371,6 @@ function setNowPlaying(t){
   ['#pArtist','#mArtist','#fArtist'].forEach(i => set(i, t ? t.artist : 'Выберите трек'));
   ['#pCover','#mCover','#fCover'].forEach(i => { const e = $(i); e.setAttribute('style', t ? coverStyle(t) : ''); e.innerHTML = t && t.cover ? '' : ic('note'); });
   document.title = t ? `${t.title} — ${t.artist}` : 'A1bekovMusic';
-  { const ow = t && users.find(u => u.id === ownerOf(t)), ob = $('#fOwner');
-    if (ob){ ob.hidden = !ow; if (ow) ob.textContent = 'Профиль автора: ' + ow.name + ' ›'; } }
   fullSync(t);
   if ('mediaSession' in navigator && t){
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: 'A1bekovMusic', artwork: t.cover ? [{ src: t.cover, sizes: '400x400', type: 'image/jpeg' }] : [] });
@@ -1445,9 +1443,7 @@ volEl.addEventListener('input', () => { audio.volume = volEl.value / 100; volEl.
 $('#mini').onclick = openFull;
 $('#fClose').onclick = () => $('#full').classList.remove('open');
 $('#fMore').onclick = () => cur && trackMenu(cur);
-{ const ob = $('#fOwner'); let lastT = 0;
-  const goOwner = e => { if (e){ e.preventDefault(); e.stopPropagation(); } if (Date.now() - lastT < 600) return; lastT = Date.now(); const t = byId(cur); if (t) openUser(ownerOf(t)); };
-  ob.type = 'button'; ob.addEventListener('click', goOwner); ob.addEventListener('touchend', goOwner, { passive: false }); }
+
 /* полноэкранный режим сайта (как F11) */
 (() => {
   const b = $('#fScreen'), de = document.documentElement;
