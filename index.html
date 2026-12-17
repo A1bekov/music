@@ -643,6 +643,30 @@ body.adm-mode .adm-banner b,body.adm-mode .adm-tile b{color:var(--text)}
   .mini{left:12px;right:12px;bottom:calc(84px + var(--safe-b))}
   .toast{bottom:170px}
 }
+
+@media (max-width:820px){
+  .bottomnav{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .bottomnav::before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:rgba(120,120,128,.24);-webkit-backdrop-filter:blur(26px) saturate(210%);backdrop-filter:blur(26px) saturate(210%)}
+  :root[data-mode="light"] .bottomnav::before{background:rgba(255,255,255,.5)}
+  .bn-lens{background:linear-gradient(165deg,rgba(255,255,255,.36),rgba(255,255,255,.07) 55%,rgba(255,255,255,.2));border:1px solid rgba(255,255,255,.45);
+    -webkit-backdrop-filter:blur(3px) saturate(190%) brightness(1.22);backdrop-filter:blur(3px) saturate(190%) brightness(1.22);
+    box-shadow:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -2px 5px rgba(255,255,255,.28),inset 2px 0 4px -1px rgba(255,110,130,.35),inset -2px 0 4px -1px rgba(110,160,255,.4),0 8px 22px rgba(0,0,0,.28)}
+  .bn-lens::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(90% 70% at 25% 6%,rgba(255,255,255,.6),transparent 46%),linear-gradient(0deg,rgba(255,255,255,.2),transparent 38%)}
+  :root[data-mode="light"] .bn-lens{background:linear-gradient(165deg,rgba(255,255,255,.75),rgba(255,255,255,.3) 55%,rgba(255,255,255,.55));border-color:rgba(255,255,255,.9)}
+  .bottomnav.press .bn-lens{background:linear-gradient(165deg,rgba(255,255,255,.2),rgba(255,255,255,.02) 55%,rgba(255,255,255,.12));-webkit-backdrop-filter:blur(1px) saturate(230%) brightness(1.35);backdrop-filter:blur(1px) saturate(230%) brightness(1.35)}
+  :root[data-mode="light"] .bottomnav.press .bn-lens{background:linear-gradient(165deg,rgba(255,255,255,.45),rgba(255,255,255,.12) 55%,rgba(255,255,255,.3))}
+}
+/* ---------- Новый год ---------- */
+#nySnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+#nyLights{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:20px;z-index:45;pointer-events:none}
+#nyLights svg{position:absolute;inset:0;width:100%;height:14px}
+#nyLights path{fill:none;stroke:#1f5f3a;stroke-width:1.2;vector-effect:non-scaling-stroke}
+#nyLights i{position:absolute;top:6px;width:7px;height:10px;margin-left:-3px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 0 9px 1px var(--c);animation:nyb 1.8s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes nyb{0%,100%{opacity:1}50%{opacity:.3}}
+body.ny-hat #topAvatar,body.ny-hat #profAvatar,body.ny-hat .logo i{position:relative;overflow:visible}
+body.ny-hat #topAvatar::before,body.ny-hat #profAvatar::before,body.ny-hat .logo i::before{content:'';position:absolute;width:72%;height:63%;left:14%;top:-46%;rotate:9deg;pointer-events:none;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M6 44C8 22 24 6 46 8c-6 6-4 14-2 20 3 6 8 10 14 16z' fill='%23e5383b'/%3E%3Cpath d='M30 12c10 4 18 14 28 32-8-4-16-6-24-6 2-10 0-18-4-26z' fill='%23a61e24' opacity='.5'/%3E%3Cpath d='M5 44c15-8 37-8 54 0l-2 9C40 46 22 46 7 53z' fill='%23fff'/%3E%3Ccircle cx='47' cy='9' r='7' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:-5px;height:8px;pointer-events:none;background:radial-gradient(circle at 50% 100%,#fff 5px,transparent 6px) 0 0/16px 8px repeat-x;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.nybox{border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}.nybox h4{margin:0 0 4px}#nyOpts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -1578,9 +1602,13 @@ function ensureAdmin(){
 
 /* ---------- тема оформления ---------- */
 const THEME_DEF = { mode: 'grad', c1: '#0a84ff', c2: '#5e5ce6', angle: 135 };
+const NY_DEF = { on: false, snow: true, hat: true, lights: true };
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); const n = parseInt(m ? m[1] : 'd8d8d8', 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 function applyTheme(th){
   const t = Object.assign({}, THEME_DEF, th || {}), r = document.documentElement.style;
+  const ny = Object.assign({}, NY_DEF, t.ny);
+  if (ny.on) Object.assign(t, { mode: 'grad', c1: '#e5383b', c2: '#2a9d5c', angle: 135 });
+  applyNY(ny);
   const c2 = t.mode === 'grad' ? t.c2 : t.c1;
   const a = hexRgb(t.c1), b = hexRgb(c2), mid = a.map((v, i) => Math.round((v + b[i]) / 2));
   const lum = (0.299 * mid[0] + 0.587 * mid[1] + 0.114 * mid[2]) / 255;
@@ -1869,6 +1897,10 @@ function themeCardHtml(){
   return `<div class="setcard"><h3>Оформление</h3>
     <p class="muted" style="font-size:13px">Выберите цвет приложения: один цвет или градиент. Цвет влияет на кнопки, ползунки и свечение при наведении.</p>
     <div class="field modeseg"><label>Вид</label><div class="seg" id="modeSeg">${[['light', 'Светлая'], ['dark', 'Тёмная'], ['auto', 'Как в системе']].map(m => `<button data-vm="${m[0]}" class="${A1Mode.get() === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div></div>
+     <div class="nybox"><h4>🎄 Новогодняя тема</h4>
+      <p class="muted" style="font-size:13px">Снег, шапка на аватарке, гирлянда и праздничные цвета (красный и зелёный). Пока тема включена, ваши цвета не используются. ${nyLine()}</p>
+      <div class="seg" id="nySeg"><button data-ny="0" class="${nyCfg().on ? '' : 'on'}">Выкл</button><button data-ny="1" class="${nyCfg().on ? 'on' : ''}">Вкл</button></div>
+      <div id="nyOpts" ${nyCfg().on ? '' : 'hidden'}>${[['snow', 'Снег'], ['hat', 'Шапка на аватарке'], ['lights', 'Гирлянда']].map(o => `<label class="chk"><input type="checkbox" data-nyo="${o[0]}" ${nyCfg()[o[0]] ? 'checked' : ''}><span>${o[1]}</span></label>`).join('')}</div></div>
      <div class="thprev" id="thPrev"></div>
     <div class="seg" id="thMode"><button data-m="single" class="${g ? '' : 'on'}">Один цвет</button><button data-m="grad" class="${g ? 'on' : ''}">Градиент</button></div>
     <div class="swrow" id="thSw">${PRESETS.map((p, i) => `<button class="sw" title="${p.n}" data-p="${i}" style="background:${p.m === 'grad' ? `linear-gradient(135deg,${p.c1},${p.c2})` : p.c1}"></button>`).join('')}</div>
@@ -1876,6 +1908,50 @@ function themeCardHtml(){
       <div class="field" id="thR2" ${g ? '' : 'hidden'}><label>Цвет 2</label><input type="color" id="thC2" value="${t.c2}"></div></div>
     <div class="field" id="thRA" ${g ? '' : 'hidden'}><label>Угол градиента: <span id="thAV">${t.angle}</span>°</label><input type="range" id="thAng" min="0" max="360" value="${t.angle}" style="--p:${t.angle / 3.6}%"></div>
     <button class="btn ghost" id="thReset">Сбросить оформление</button></div>`;
+}
+
+/* ---------- новогодняя тема: снег, шапка на аватарке, гирлянда, праздничные цвета ---------- */
+const nyCfg = () => Object.assign({}, NY_DEF, curTheme().ny);
+function nyLine(){
+  const n = new Date(), d = Math.ceil((new Date(n.getFullYear() + 1, 0, 1) - n) / 864e5);
+  return n.getMonth() === 0 && n.getDate() < 15 ? 'С Новым годом! 🎄' : `До Нового года: ${d} дн. 🎄`;
+}
+let nySnow = null;
+function nySnowOn(on){
+  if (!on){ if (nySnow){ cancelAnimationFrame(nySnow.raf); removeEventListener('resize', nySnow.rs); nySnow.cv.remove(); nySnow = null; } return; }
+  if (nySnow) return;
+  const cv = document.createElement('canvas'); cv.id = 'nySnow'; document.body.appendChild(cv);
+  const g = cv.getContext('2d'), N = innerWidth < 600 ? 55 : 110; let W, H; const fl = [];
+  const rs = () => { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  const mk = top => ({ x: Math.random() * W, y: top ? -8 : Math.random() * H, r: 1 + Math.random() * 2.8, v: .4 + Math.random() * 1.1, ph: Math.random() * 6.28, dr: .3 + Math.random() * .7 });
+  rs(); for (let i = 0; i < N; i++) fl.push(mk(false));
+  nySnow = { cv, rs, raf: 0 }; addEventListener('resize', rs);
+  const tick = t => {
+    nySnow.raf = requestAnimationFrame(tick); if (document.hidden) return;
+    g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.93)'; g.shadowColor = 'rgba(110,150,220,.6)'; g.shadowBlur = 3;
+    for (const f of fl){
+      f.y += f.v; f.x += Math.sin(t / 1200 + f.ph) * f.dr; if (f.y > H + 8) Object.assign(f, mk(true));
+      if (f.x > W + 8) f.x = -8; else if (f.x < -8) f.x = W + 8;
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); g.fill();
+    }
+  };
+  nySnow.raf = requestAnimationFrame(tick);
+}
+function nyLightsOn(on){
+  let el = $('#nyLights');
+  if (!on){ if (el) el.remove(); return; }
+  if (el) return;
+  const n = 14, w = 100 / n, cols = ['#ff4d5a', '#ffd84d', '#4dd37b', '#59a6ff', '#ff8fd0'];
+  let d = 'M0 2'; for (let i = 0; i < n; i++) d += ` Q${(i + .5) * w} 11 ${(i + 1) * w} 2`;
+  el = document.createElement('div'); el.id = 'nyLights';
+  el.innerHTML = `<svg viewBox="0 0 100 14" preserveAspectRatio="none"><path d="${d}"/></svg>` +
+    Array.from({ length: n }, (_, i) => `<i style="--c:${cols[i % 5]};--d:${(i * .37).toFixed(2)}s;left:${(i + .5) * w}%"></i>`).join('');
+  document.body.appendChild(el);
+}
+function applyNY(c){
+  const b = document.body; if (!b) return;
+  b.classList.toggle('ny', !!c.on); b.classList.toggle('ny-hat', !!(c.on && c.hat));
+  nySnowOn(!!(c.on && c.snow)); nyLightsOn(!!(c.on && c.lights));
 }
 let thSaveT = 0;
 function bindTheme(){
@@ -1896,6 +1972,11 @@ function bindTheme(){
   $('#thC1').oninput = e => upd({ c1: e.target.value });
   $('#thC2').oninput = e => upd({ c2: e.target.value });
   $('#thAng').oninput = e => upd({ angle: +e.target.value });
+  $('#nySeg').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const on = b.dataset.ny === '1'; upd({ ny: Object.assign(nyCfg(), { on }) });
+    $('#nySeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#nyOpts').hidden = !on; if (on) toast(nyLine());
+  });
+  $('#nyOpts').querySelectorAll('[data-nyo]').forEach(i => i.onchange = () => upd({ ny: Object.assign(nyCfg(), { [i.dataset.nyo]: i.checked }) }));
   $('#thReset').onclick = () => { me.theme = null; applyTheme(null); saveUsers(); sync(); toast('Оформление сброшено'); };
 }
 
