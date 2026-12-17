@@ -667,6 +667,46 @@ body.ny-hat #topAvatar,body.ny-hat #profAvatar,body.ny-hat .logo i{position:rela
 body.ny-hat #topAvatar::before,body.ny-hat #profAvatar::before,body.ny-hat .logo i::before{content:'';position:absolute;width:72%;height:63%;left:14%;top:-46%;rotate:9deg;pointer-events:none;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M6 44C8 22 24 6 46 8c-6 6-4 14-2 20 3 6 8 10 14 16z' fill='%23e5383b'/%3E%3Cpath d='M30 12c10 4 18 14 28 32-8-4-16-6-24-6 2-10 0-18-4-26z' fill='%23a61e24' opacity='.5'/%3E%3Cpath d='M5 44c15-8 37-8 54 0l-2 9C40 46 22 46 7 53z' fill='%23fff'/%3E%3Ccircle cx='47' cy='9' r='7' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:-5px;height:8px;pointer-events:none;background:radial-gradient(circle at 50% 100%,#fff 5px,transparent 6px) 0 0/16px 8px repeat-x;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .nybox{border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}.nybox h4{margin:0 0 4px}#nyOpts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
+
+/* ---------- «жидкое стекло» как в iOS: линза увеличивает то, что под ней ---------- */
+@property --x{syntax:'<length>';inherits:true;initial-value:0px}
+@property --w{syntax:'<length>';inherits:true;initial-value:0px}
+@media (max-width:820px){
+  :root{--lensbase:rgba(62,62,72,.80)}
+  :root[data-mode="light"]{--lensbase:rgba(247,247,252,.84)}
+  .bn-lens{width:var(--w);translate:var(--x) 0;scale:var(--s,1);border:0;overflow:hidden;
+    transition:--x .45s cubic-bezier(.22,1.2,.36,1),--w .3s ease,scale .25s cubic-bezier(.3,1.5,.5,1),opacity .2s;
+    background:linear-gradient(165deg,rgba(255,255,255,.28),rgba(255,255,255,.03) 55%,rgba(255,255,255,.16)),var(--lensbase);
+    -webkit-backdrop-filter:blur(2px) saturate(220%) brightness(1.15);backdrop-filter:blur(2px) saturate(220%) brightness(1.15);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),inset 0 2px 1px rgba(255,255,255,.9),inset 0 -3px 6px rgba(255,255,255,.3),
+      inset 0 0 16px 3px rgba(255,255,255,.2),inset 3px 0 5px -2px rgba(255,100,130,.45),inset -3px 0 5px -2px rgba(100,160,255,.5),0 10px 26px rgba(0,0,0,.3)}
+  .bn-lens::after{z-index:2}
+  :root .bottomnav.drag .bn-lens{transition:--w .3s ease,scale .25s cubic-bezier(.3,1.5,.5,1),opacity .2s}
+  :root .bottomnav.press .bn-lens{--s:1.12;background:linear-gradient(165deg,rgba(255,255,255,.2),rgba(255,255,255,.02) 55%,rgba(255,255,255,.12)),var(--lensbase)}
+  /* окно плеера на телефоне: на всю ширину, ничего не обрезается */
+  .full .fcard{align-self:stretch;width:100%;grid-template-columns:60px minmax(0,1fr);column-gap:12px;padding:16px 18px 20px;border-radius:30px}
+  .full .fcard .art{width:60px;height:60px;margin-left:0;border-radius:14px;font-size:24px}
+  .full .finfo{padding:0}
+  .full .finfo h3{font-size:21px;line-height:1.3;padding:2px 0}
+  .full .finfo .t-art{line-height:1.3;padding-bottom:2px}
+  .full .fcard .ctrl{padding:16px 0 0;gap:14px}
+  .full .fcard .ctrl-btns{width:100%;justify-content:space-between}
+  .full .fcard .icon-btn{width:44px;height:44px;font-size:24px}
+  .full .fcard .play-btn{width:68px;height:68px;font-size:34px}
+  .full .fbody{padding:0 14px calc(18px + var(--safe-b))}
+  .bn-mag{position:absolute;left:0;top:-5px;display:flex;gap:2px;padding:5px;box-sizing:border-box;pointer-events:none;z-index:1;
+    translate:calc(var(--x) * -1) 0;scale:1.2;transform-origin:calc(var(--x) + var(--w) / 2) 50%;transition:scale .25s ease}
+  .bottomnav.press .bn-mag{scale:1.12}
+  .bn-mag button{flex:1;color:var(--text)!important;background:none!important;box-shadow:none!important}
+  .bn-mag button svg{color:var(--a1)!important;opacity:1!important}
+  /* настоящая кнопка под линзой скрыта, чтобы не двоилась */
+  :root .bottomnav.has-lens button.on{color:transparent}
+  :root .bottomnav.has-lens button.on svg{opacity:0}
+  :root .bottomnav.drag button.on:not(.hot){color:var(--muted)}
+  :root .bottomnav.drag button.on:not(.hot) svg{opacity:1}
+  :root .bottomnav.drag button.hot{color:transparent}
+  :root .bottomnav.drag button.hot svg{opacity:0}
+}
 </style>
 </head>
 <body>
@@ -1086,16 +1126,27 @@ $$('[data-nav]').forEach(b => b.onclick = () => go(b.dataset.nav));
   nav.prepend(lens); nav.classList.add('has-lens');
   const tabs = () => [...nav.querySelectorAll('button[data-nav]')].filter(b => b.offsetWidth > 0);
   let drag = null, suppress = false, first = true;
+  const mag = document.createElement('div'); mag.className = 'bn-mag'; mag.setAttribute('aria-hidden', 'true'); lens.appendChild(mag);
+  const rebuildMag = () => {
+    mag.style.width = nav.clientWidth + 'px'; mag.style.height = nav.clientHeight + 'px';
+    mag.innerHTML = '';
+    tabs().forEach(b => {
+      const c = b.cloneNode(true); c.classList.remove('on', 'hot'); c.removeAttribute('id'); c.removeAttribute('data-nav');
+      c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); mag.appendChild(c);
+    });
+  };
   const sync = () => {
     if (drag && drag.moving) return;
     const t = tabs(), on = t.find(b => b.classList.contains('on'));
     if (!on){ lens.style.opacity = '0'; return; }
+    rebuildMag();
     if (first){ lens.style.transition = 'none'; }
-    lens.style.width = on.offsetWidth + 'px'; lens.style.setProperty('--x', on.offsetLeft + 'px'); lens.style.opacity = '1';
+    lens.style.setProperty('--w', on.offsetWidth + 'px'); lens.style.setProperty('--x', on.offsetLeft + 'px'); lens.style.opacity = '1';
     if (first){ first = false; requestAnimationFrame(() => requestAnimationFrame(() => { lens.style.transition = ''; })); }
   };
   new MutationObserver(sync).observe(nav, { attributes: true, attributeFilter: ['class', 'hidden'], subtree: true });
   if (window.ResizeObserver) new ResizeObserver(sync).observe(nav); else addEventListener('resize', sync);
+  window.bnRefresh = sync;
   sync();
   const rel = e => e.clientX - nav.getBoundingClientRect().left - nav.clientLeft;
   nav.addEventListener('pointerdown', e => {
@@ -1554,7 +1605,7 @@ const isLiked = t => !!(me && me.likes && me.likes.includes(t.id));
 const isTeam = u => !!u && u.role === 'team';
 const isStaff = u => !!u && (u.role === 'admin' || u.role === 'team');
 function canUpload(){ return !!me && (isStaff(me) || me.role === 'uploader'); }
-function canEdit(t){ return !!me && !!t && (isStaff(me) || (me.role === 'uploader' && ownerOf(t) === me.id)); }
+function canEdit(t){ return !!me && !!t && (isTeam(me) || (canUpload() && ownerOf(t) === me.id)); }
 const pendingCount = () => requests.filter(r => r.status === 'pending').length;
 const openTix = () => tickets.filter(t => t.status === 'new').length;
 function applyRole(){
@@ -1569,6 +1620,7 @@ function applyRole(){
   const nm = isTeam(me) ? 'Панель команды' : 'Админ-панель';
   const tn = $('#navAdmin').childNodes; for (const x of tn) if (x.nodeType === 3 && x.textContent.trim()) x.textContent = nm;
   $('#bnAdmLbl').textContent = (isTeam(me) ? 'Команда' : 'Админ') + (n ? ` (${n})` : '');
+  if (window.bnRefresh) setTimeout(window.bnRefresh, 0);
 }
 
 /* ---------- контакты ---------- */
@@ -1797,6 +1849,7 @@ function profileHtml(){
         <button class="btn ghost" id="editContacts">${ic('edit')} Изменить почту</button></div>
       <div class="setcard"><h3>Пароль</h3><button class="btn ghost" id="editPw">${ic('edit')} Сменить пароль</button></div>
       ${themeCardHtml()}
+      ${supportCardHtml()}
       <div class="setcard"><h3>Роль «Исполнитель» и загрузка музыки</h3>${up}</div>
       <div class="setcard"><h3>Данные и конфиденциальность</h3>
         <p class="muted">Аккаунты и музыка хранятся в этом браузере.</p>
@@ -1807,8 +1860,17 @@ function profileHtml(){
         ${me.main ? '' : `<button class="btn danger" id="delAcc">${ic('trash')} Удалить аккаунт</button>`}</div></div>
     </div>`;
 }
+function supportCardHtml(){
+  if (isTeam(me)) return '';
+  const mine = tickets.filter(t => t.userId === me.id).sort((a, b) => b.created - a.created);
+  return `<div class="setcard"><h3>Написать Команде</h3>
+    <p class="muted" style="font-size:13px">Есть вопрос или идея, как улучшить сервис? Напишите людям с ролью «Команда» — они ответят здесь же.</p>
+    <button class="btn" id="newTixP">${ic('plus')} Вопрос или предложение</button>
+    ${mine.length ? `<div class="adm-h" style="margin-top:16px">Мои обращения</div>${mine.slice(0, 10).map(t => tixHtml(t, false)).join('')}` : ''}</div>`;
+}
 function bindProfile(){
   bindTheme();
+  { const b = $('#newTixP'); if (b) b.onclick = ticketSheet; }
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   renderAvatar($('#profAvatar'));
   const setAv = async () => { const f = await pickImage(); if (!f) return; me.avatar = await resizeImage(f, 256); saveUsers(); render(); toast('Аватар обновлён'); };
