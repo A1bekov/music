@@ -1031,7 +1031,7 @@ function render(){
 
   else if (view === 'search'){
     html = `<h1 style="padding:14px 0 16px">Поиск</h1>
-      <label class="search">${ic('search')}<input id="q" placeholder="Трек, исполнитель или имя пользователя" autocomplete="off"></label>
+      <label class="search">${ic('search')}<input id="q" placeholder="Трек или исполнитель" autocomplete="off"></label>
       <div id="results" style="margin-top:18px"></div>`;
   }
 
@@ -1116,10 +1116,13 @@ function bind(){
     const run = () => {
       const s = q.value.trim().toLowerCase();
       if (!s){ res.innerHTML = `<p class="muted">Начните вводить, чтобы найти трек в библиотеке.</p>`; curList = []; return; }
-      const found = tracks.filter(t => (t.title + ' ' + t.artist).toLowerCase().includes(s));
+      const found = tracks.filter(t => t.title.toLowerCase().startsWith(s) || t.artist.toLowerCase().startsWith(s));
       curList = found.map(t => t.id);
       const ppl = peopleHtml(s);
-      res.innerHTML = ppl + (found.length ? (ppl ? '<h2>Треки</h2>' : '') + rowsHtml(found) : (ppl ? '' : `<p class="muted">Ничего не найдено</p>`));
+      res.innerHTML = (found.length ? '<h2 style="margin-top:0">Треки</h2>' + rowsHtml(found) : '')
+        + (ppl.perf ? '<h2>Исполнители</h2>' + ppl.perf : '')
+        + (ppl.other ? '<h2>Пользователи</h2>' + ppl.other : '')
+        || `<p class="muted">Ничего не найдено</p>`;
       fixRowOrder(); bindRows(res); bindUsers(res); updateUI();
     };
     q.oninput = run; run(); if (matchMedia('(min-width:821px)').matches) q.focus();
@@ -1144,9 +1147,12 @@ function bindUsers(root){
   root.querySelectorAll('[data-bigav]').forEach(b => b.onclick = () => { const u = users.find(x => x.id === b.dataset.bigav); if (u && u.avatar) openSheet(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:20px;display:block">`); });
 }
 const peopleHtml = s => {
-  const list = users.filter(u => (!u.blocked || isStaff(me)) && (u.login + ' ' + u.name).toLowerCase().includes(s)).slice(0, 12);
-  return list.length ? `<h2>Люди</h2>` + list.map(u => { const n = tracks.filter(t => ownerOf(t) === u.id).length;
-    return `<div class="ucard" data-user="${u.id}" style="cursor:pointer;align-items:center">${avHtml(u)}<div class="grow"><b>${esc(u.name)}</b> <span class="muted">@${esc(u.login)}</span><span class="role ${u.role}">${ROLE[u.role]}</span><div class="muted" style="font-size:12px;margin-top:2px">${n} ${plural(n)}</div></div></div>`; }).join('') : '';
+  const card = u => { const n = tracks.filter(t => ownerOf(t) === u.id).length;
+    return `<div class="ucard" data-user="${u.id}" style="cursor:pointer;align-items:center">${avHtml(u)}<div class="grow"><b>${esc(u.name)}</b> <span class="muted">@${esc(u.login)}</span><span class="role ${u.role}">${ROLE[u.role]}</span><div class="muted" style="font-size:12px;margin-top:2px">${n} ${plural(n)}</div></div></div>`; };
+  const isPerf = u => u.role === 'uploader' || tracks.some(t => ownerOf(t) === u.id);
+  const all = users.filter(u => (!u.blocked || isStaff(me)) && ((u.name || '').toLowerCase().startsWith(s) || u.login.toLowerCase().startsWith(s)));
+  const perf = all.filter(isPerf), other = isTeam(me) ? all.filter(u => !isPerf(u)) : [];
+  return { perf: perf.slice(0, 12).map(card).join(''), other: other.slice(0, 12).map(card).join('') };
 };
 /* журнал изменений профиля (видит только Команда) */
 function logEv(userId, type, extra){
