@@ -1031,7 +1031,7 @@ function render(){
 
   else if (view === 'search'){
     html = `<h1 style="padding:14px 0 16px">Поиск</h1>
-      <label class="search">${ic('search')}<input id="q" placeholder="Название или исполнитель" autocomplete="off"></label>
+      <label class="search">${ic('search')}<input id="q" placeholder="Трек, исполнитель или имя пользователя" autocomplete="off"></label>
       <div id="results" style="margin-top:18px"></div>`;
   }
 
@@ -1070,8 +1070,13 @@ function render(){
     html = adminHtml();
   }
 
+  else if (view === 'user'){
+    html = userViewHtml(viewArg);
+  }
+
   c.innerHTML = html;
   fixRowOrder();
+  if (view === 'user' && isTeam(me)) loadTeamInfo(viewArg);
   if (view === 'profile') renderAvatar($('#profAvatar'));
   bind(); updateUI();
   $('#main').classList.toggle('no-mini', cur === null);
@@ -1088,8 +1093,9 @@ function bind(){
   const c = $('#content');
   c.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => go(b.dataset.nav));
   c.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => go('pl', b.dataset.pl));
-  bindRows(c);
+  bindRows(c); bindUsers(c);
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
+  on('#uBack', () => go(navPrev.v || 'home', navPrev.a));
   on('#playAll', () => curList.length && play(curList[0], curList));
   on('#shufAll', () => { if (!curList.length) return; shuffle = true; updateUI(); play(curList[Math.floor(Math.random()*curList.length)], curList); });
   on('#addMore', chooseFiles); on('#dropBtn', chooseFiles);
@@ -1112,8 +1118,9 @@ function bind(){
       if (!s){ res.innerHTML = `<p class="muted">Начните вводить, чтобы найти трек в библиотеке.</p>`; curList = []; return; }
       const found = tracks.filter(t => (t.title + ' ' + t.artist).toLowerCase().includes(s));
       curList = found.map(t => t.id);
-      res.innerHTML = found.length ? rowsHtml(found) : `<p class="muted">Ничего не найдено</p>`;
-      fixRowOrder(); bindRows(res); updateUI();
+      const ppl = peopleHtml(s);
+      res.innerHTML = ppl + (found.length ? (ppl ? '<h2>Треки</h2>' : '') + rowsHtml(found) : (ppl ? '' : `<p class="muted">Ничего не найдено</p>`));
+      fixRowOrder(); bindRows(res); bindUsers(res); updateUI();
     };
     q.oninput = run; run(); if (matchMedia('(min-width:821px)').matches) q.focus();
   }
@@ -1131,7 +1138,7 @@ function bindRows(root){
 /* ---------- navigation ---------- */
 let navPrev = { v: 'home', a: null };
 function go(v, arg = null){ if (v !== view || arg !== viewArg) navPrev = { v: view, a: viewArg }; view = v; viewArg = arg; $('#main').scrollTop = 0; render(); }
-function openUser(id){ if (me && id === me.id) go('profile'); else go('user', id); }
+function openUser(id){ if (!id) return; closeSheet(); $('#full').classList.remove('open'); go('user', id); }
 function bindUsers(root){
   root.querySelectorAll('[data-user]').forEach(b => b.onclick = () => openUser(b.dataset.user));
   root.querySelectorAll('[data-bigav]').forEach(b => b.onclick = () => { const u = users.find(x => x.id === b.dataset.bigav); if (u && u.avatar) openSheet(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:20px;display:block">`); });
@@ -1160,7 +1167,7 @@ function userViewHtml(id){
     <h1 style="margin:6px 0 4px;word-break:break-word">${esc(u.name)}</h1>
     <div class="muted">@${esc(u.login)}<span class="role ${u.role}">${ROLE[u.role]}</span>${u.blocked ? '<span class="tag-blk">Заблокирован</span>' : ''}</div>
     <div class="muted" style="margin-top:6px;font-size:13px">${list.length} ${plural(list.length)}${total ? ' · ' + Math.round(total / 60) + ' мин' : ''} · на сервисе с ${new Date(u.created).toLocaleDateString('ru-RU')}</div></div></div>
-    ${list.length ? `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button></div>` : ''}
+    ${(list.length || (me && me.id === id)) ? `<div class="actions">${list.length ? `<button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>` : ''}${me && me.id === id ? `<button class="btn ghost" data-nav="profile">${ic('edit')} Настройки профиля</button>` : ''}</div>` : ''}
     ${isTeam(me) ? `<div class="setcard" id="teamInfo"><h3>Служебная информация · только Команда</h3><p class="muted">Загрузка…</p></div>` : ''}
     <h2>Загруженные треки</h2>` + (list.length ? rowsHtml(list) : `<div class="drop"><p>Этот пользователь пока ничего не загрузил</p></div>`);
 }
@@ -1302,6 +1309,7 @@ function trackMenu(id){
     { label: isLiked(t) ? 'Убрать из любимых' : 'В любимые', icon: 'heart', fn: () => toggleLike(id) },
     { label: 'Добавить в плейлист', icon: 'plus', fn: () => addToPlaylistMenu(id) },
   ];
+  if (users.some(u => u.id === ownerOf(t))) items.push({ label: 'Профиль автора', icon: 'user', fn: () => openUser(ownerOf(t)) });
   if (view === 'pl') items.push({ label: 'Убрать из этого плейлиста', icon: 'list', fn: () => { const p = playlists.find(x => x.id === viewArg); p.ids = p.ids.filter(i => i !== id); savePl(); render(); } });
   if (canEdit(t)){
     items.push({ label: 'Изменить название и обложку', icon: 'edit', fn: () => editTrack(id) });
@@ -1340,7 +1348,9 @@ function editTrack(id){
   $('#eImgRm').onclick = () => { newCover = ''; paint(); };
   $('#eCancel').onclick = closeSheet;
   $('#eSave').onclick = async () => {
-    t.title = $('#eTitle').value.trim() || t.title; t.artist = $('#eArtist').value.trim() || 'Неизвестный исполнитель'; t.cover = newCover;
+    const nT = $('#eTitle').value.trim() || t.title, nA = $('#eArtist').value.trim() || 'Неизвестный исполнитель';
+    if (nT !== t.title || nA !== t.artist) logEv(ownerOf(t), 'trackedit', { old: t.title + ' — ' + t.artist, new: nT + ' — ' + nA });
+    t.title = nT; t.artist = nA; t.cover = newCover;
     await dbPut(t); closeSheet(); render(); if (cur === t.id) setNowPlaying(t);
   };
 }
@@ -1348,6 +1358,7 @@ async function deleteTrack(id, silent){
   const t = byId(id); if (!t || !canEdit(t)) return toast('Нет прав на удаление этого трека');
   if (!silent && !confirm('Удалить трек из библиотеки?')) return;
   if (cur === id) stop();
+  logEv(ownerOf(t), 'trackdel', { title: t.title, artist: t.artist, trackId: id });
   await dbDel(id); tracks = tracks.filter(x => x.id !== id);
   users.forEach(u => { (u.playlists || []).forEach(p => p.ids = p.ids.filter(i => i !== id)); u.likes = (u.likes || []).filter(i => i !== id); });
   saveUsers(); if (!silent){ render(); toast('Трек удалён'); }
@@ -1361,7 +1372,7 @@ function setNowPlaying(t){
   ['#pCover','#mCover','#fCover'].forEach(i => { const e = $(i); e.setAttribute('style', t ? coverStyle(t) : ''); e.innerHTML = t && t.cover ? '' : ic('note'); });
   document.title = t ? `${t.title} — ${t.artist}` : 'A1bekovMusic';
   { const ow = t && users.find(u => u.id === ownerOf(t)), ob = $('#fOwner');
-    if (ob){ ob.hidden = !ow; if (ow) ob.textContent = 'Профиль: ' + ow.name + ' ›'; } }
+    if (ob){ ob.hidden = !ow; if (ow) ob.textContent = 'Профиль автора: ' + ow.name + ' ›'; } }
   fullSync(t);
   if ('mediaSession' in navigator && t){
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: 'A1bekovMusic', artwork: t.cover ? [{ src: t.cover, sizes: '400x400', type: 'image/jpeg' }] : [] });
@@ -1434,6 +1445,9 @@ volEl.addEventListener('input', () => { audio.volume = volEl.value / 100; volEl.
 $('#mini').onclick = openFull;
 $('#fClose').onclick = () => $('#full').classList.remove('open');
 $('#fMore').onclick = () => cur && trackMenu(cur);
+{ const ob = $('#fOwner'); let lastT = 0;
+  const goOwner = e => { if (e){ e.preventDefault(); e.stopPropagation(); } if (Date.now() - lastT < 600) return; lastT = Date.now(); const t = byId(cur); if (t) openUser(ownerOf(t)); };
+  ob.type = 'button'; ob.addEventListener('click', goOwner); ob.addEventListener('touchend', goOwner, { passive: false }); }
 /* полноэкранный режим сайта (как F11) */
 (() => {
   const b = $('#fScreen'), de = document.documentElement;
@@ -1829,7 +1843,7 @@ function openPolicy(){
   <h4>2. Зачем</h4>
   <ul><li>Почта нужна <b>только для восстановления доступа</b> к аккаунту. Мы не используем их для рекламы и рассылок.</li></ul>
   <h4>3. Конфиденциальность контактов</h4>
-  <ul><li>Почта хранится в защищённом виде и никому не показывается полностью.</li><li>Никому — ни другим пользователям, ни администраторам, ни вам в интерфейсе — не показываются полностью. Видны только последние 2 символа.</li><li>Пароль также хранится только в виде хеша.</li></ul>
+  <ul><li>Другим пользователям и администраторам почта не показывается: видны только последние 2 символа.</li><li>Ваш профиль (имя, аватарка, загруженные треки) виден всем пользователям сервиса.</li><li>Для безопасности участникам Команды доступны: почта, журнал изменений профиля (старые имена и аватарки, смены пароля и почты), удалённые треки.</li><li>Сам пароль нигде не хранится в открытом виде.</li></ul>
   <h4>4. Передача третьим лицам</h4>
   <ul><li>Данные не передаются третьим лицам.</li></ul>
   <h4>5. Ваши права</h4>
@@ -1968,10 +1982,10 @@ function bindProfile(){
   { const b = $('#newTixP'); if (b) b.onclick = ticketSheet; }
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   renderAvatar($('#profAvatar'));
-  const setAv = async () => { const f = await pickImage(); if (!f) return; me.avatar = await resizeImage(f, 256); saveUsers(); render(); toast('Аватар обновлён'); };
+  const setAv = async () => { const f = await pickImage(); if (!f) return; logEv(me.id, 'avatar', { old: me.avatar || '' }); me.avatar = await resizeImage(f, 256); saveUsers(); render(); toast('Аватар обновлён'); };
   on('#profAvatar', setAv); on('#chAvatar', setAv);
-  on('#rmAvatar', () => { me.avatar = ''; saveUsers(); render(); });
-  on('#saveName', () => { me.name = $('#pName').value.trim() || me.login; saveUsers(); render(); toast('Сохранено'); });
+  on('#rmAvatar', () => { logEv(me.id, 'avatar', { old: me.avatar || '' }); me.avatar = ''; saveUsers(); render(); });
+  on('#saveName', () => { const nn = $('#pName').value.trim() || me.login; if (nn !== me.name) logEv(me.id, 'name', { old: me.name, new: nn }); me.name = nn; saveUsers(); render(); toast('Сохранено'); });
   on('#logoutBtn', logout);
   on('#editContacts', editContacts); on('#editPw', editPw);
   on('#wipe', async () => {
@@ -2017,7 +2031,9 @@ function editContacts(){
     if (setM && !okMail(normMail(mRaw))) return err('Некорректная почта');
     if (setM && !$('#cAgree').checked) return err('Примите Политику конфиденциальности');
     if (!(await checkPwCloud($('#cPw').value))) return err('Неверный пароль');
+    const oldMk = me.email ? me.email.mask : '';
     if (mRaw === '-') me.email = null; else if (setM) me.email = mkMail(normMail(mRaw), me.salt);
+    logEv(me.id, 'email', { old: oldMk, new: me.email ? me.email.mask : '' });
     if (setM) me.consent = { v: POLICY_V, at: Date.now() };
     saveContacts(mRaw); saveUsers(); closeSheet(); render(); toast('Почта сохранена');
   });
@@ -2035,7 +2051,7 @@ function editPw(){
     if (!(await checkPwCloud($('#pOld').value))) return err('Неверный текущий пароль');
     if ($('#pNew').value.length < 8) return err('Новый пароль — минимум 8 символов');
     if ($('#pNew').value !== $('#pNew2').value) return err('Пароли не совпадают');
-    const ur = await SB.auth.updateUser({ password: $('#pNew').value }); if (ur.error) return err('Ошибка: ' + ur.error.message); closeSheet(); toast('Пароль изменён');
+    const ur = await SB.auth.updateUser({ password: $('#pNew').value }); if (ur.error) return err('Ошибка: ' + ur.error.message); logEv(me.id, 'pw'); closeSheet(); toast('Пароль изменён');
   });
 }
 
@@ -2155,6 +2171,7 @@ const canBlock = u => isStaff(me) && !!u && u.id !== me.id && !u.main && u.role 
 function setRole(u, role){
   const opt = roleOptions(u).find(o => o.role === role);
   if (!opt) return toast('Недостаточно прав для этого действия');
+  logEv(u.id, 'role', { old: u.role, new: role });
   u.role = role; saveUsers(); render(); toast('Роль обновлена: ' + ROLE[role]);
 }
 function userMenu(id){
@@ -2171,9 +2188,9 @@ function blockFlow(u){
     <div class="field"><label>Причина (нарушение)</label><textarea id="blkWhy" maxlength="200" rows="3" placeholder="Например: нарушение правил сервиса"></textarea></div>
     <div class="row-btns"><button class="btn ghost" id="bNo">Отмена</button><button class="btn danger" id="bYes">Заблокировать</button></div>`);
   $('#bNo').onclick = closeSheet;
-  $('#bYes').onclick = () => { u.blocked = { at: Date.now(), by: me.login, reason: $('#blkWhy').value.trim().slice(0, 200) }; saveUsers(); closeSheet(); render(); toast('Аккаунт заблокирован'); };
+  $('#bYes').onclick = () => { logEv(u.id, 'block', { reason: $('#blkWhy').value.trim().slice(0, 200) }); u.blocked = { at: Date.now(), by: me.login, reason: $('#blkWhy').value.trim().slice(0, 200) }; saveUsers(); closeSheet(); render(); toast('Аккаунт заблокирован'); };
 }
-function unblockUser(u){ if (!canBlock(u)) return; delete u.blocked; saveUsers(); render(); toast('Аккаунт разблокирован'); }
+function unblockUser(u){ if (!canBlock(u)) return; logEv(u.id, 'unblock'); delete u.blocked; saveUsers(); render(); toast('Аккаунт разблокирован'); }
 
 /* ---------- админ-панель ---------- */
 let admTab = 'over', admQ = '';
@@ -2182,7 +2199,7 @@ const TSTAT = { new: 'Новая', answered: 'Есть ответ', closed: 'З�
 const avHtml = u => `<div class="avatar${u.role === 'team' ? ' r-team' : u.role === 'admin' ? ' r-admin' : ''}" ${u.avatar ? `style="background-image:url(${u.avatar})"` : ''}>${u.avatar ? '' : esc((u.name || u.login).trim().charAt(0).toUpperCase())}</div>`;
 const contMask = u => u.email ? esc(u.email.mask) : '—';
 function userRowHtml(u){
-  const acts = [];
+  const acts = [`<button class="abtn" data-prof="${u.id}">${ic('user')} Профиль</button>`];
   if (u.id !== me.id && roleOptions(u).length) acts.push(`<button class="abtn" data-uid="${u.id}">${ic('shield')} Роль</button>`);
   if (canBlock(u)) acts.push(u.blocked ? `<button class="abtn solid" data-unb="${u.id}">${ic('check')} Разблокировать</button>` : `<button class="abtn red" data-blk="${u.id}">${ic('x')} Заблокировать</button>`);
   return `<div class="adm-row${u.blocked ? ' blk' : ''}">${avHtml(u)}<div style="min-width:0"><b>${esc(u.name)}</b> <span class="muted">@${esc(u.login)}</span><span class="role ${u.role}">${ROLE[u.role]}</span>${u.blocked ? '<span class="tag-blk">Заблокирован</span>' : ''}
@@ -2283,6 +2300,7 @@ function bindAdmin(){
     saveUsers(); saveReqs(); render(); toast(ok ? 'Заявка одобрена: роль «Исполнитель» выдана' : 'Заявка отклонена');
   });
   const bindList = () => {
+    c.querySelectorAll('[data-prof]').forEach(b => b.onclick = () => openUser(b.dataset.prof));
     c.querySelectorAll('[data-uid]').forEach(b => b.onclick = () => userMenu(b.dataset.uid));
     c.querySelectorAll('[data-blk]').forEach(b => b.onclick = () => blockFlow(users.find(x => x.id === b.dataset.blk)));
     c.querySelectorAll('[data-unb]').forEach(b => b.onclick = () => unblockUser(users.find(x => x.id === b.dataset.unb)));
@@ -2318,7 +2336,7 @@ const userRow = u => { const { id, login, role, main, blocked, created, salt, pw
   return { id, role, blocked: blocked || null, data: Object.assign(rest, { email: email ? { mask: email.mask } : null }) }; };
 const rowToTrack = r => ({ id: r.id, title: r.title, artist: r.artist, owner: r.owner, url: r.audio_url, path: r.audio_path, cover: r.cover || '', duration: r.duration || 0, lyrics: r.lyrics || undefined, added: Number(r.added) || 0 });
 async function loadAll(){
-  const [p, t, d] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*')]);
+  const [p, t, d] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*').neq('kind', 'hist')]);
   if (p.error || t.error){ toast('Нет связи с базой данных'); return false; }
   users = p.data.map(rowToUser); tracks = t.data.map(rowToTrack);
   const dd = d.data || []; requests = dd.filter(x => x.kind === 'req').map(x => x.data); tickets = dd.filter(x => x.kind === 'tix').map(x => x.data);
