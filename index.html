@@ -684,7 +684,8 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
   :root .bottomnav.drag .bn-lens{transition:--w .3s ease,scale .25s cubic-bezier(.3,1.5,.5,1),opacity .2s}
   :root .bottomnav.press .bn-lens{--s:1.12;background:linear-gradient(165deg,rgba(255,255,255,.2),rgba(255,255,255,.02) 55%,rgba(255,255,255,.12)),var(--lensbase)}
   /* окно плеера на телефоне: на всю ширину, ничего не обрезается */
-  .full .fcard{align-self:stretch;width:100%;grid-template-columns:60px minmax(0,1fr);column-gap:12px;padding:16px 18px 20px;border-radius:30px}
+  .full .fcard{align-self:stretch;width:100%;grid-template-columns:60px minmax(0,1fr);column-gap:12px;padding:16px 20px calc(10px + var(--safe-b));border-radius:30px 30px 0 0;border-left:0;border-right:0;border-bottom:0;margin:0}
+  .full .lcol{padding:0 18px}
   .full .fcard .art{width:60px;height:60px;margin-left:0;border-radius:14px;font-size:24px}
   .full .finfo{padding:0}
   .full .finfo h3{font-size:21px;line-height:1.3;padding:2px 0}
@@ -693,7 +694,8 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
   .full .fcard .ctrl-btns{width:100%;justify-content:space-between}
   .full .fcard .icon-btn{width:44px;height:44px;font-size:24px}
   .full .fcard .play-btn{width:68px;height:68px;font-size:34px}
-  .full .fbody{padding:0 14px calc(18px + var(--safe-b))}
+  .full .fbody{padding:0;gap:10px}
+  .full .fcard .ctrl{padding-bottom:4px}
   .bn-mag{position:absolute;left:0;top:-5px;display:flex;gap:2px;padding:5px;box-sizing:border-box;pointer-events:none;z-index:1;
     translate:calc(var(--x) * -1) 0;scale:1.2;transform-origin:calc(var(--x) + var(--w) / 2) 50%;transition:scale .25s ease}
   .bottomnav.press .bn-mag{scale:1.12}
