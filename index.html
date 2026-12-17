@@ -354,11 +354,11 @@ body.role-team{--ac:#facc15;--acrgb:250,204,21}
 .opt{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:700;margin-bottom:8px}
 .opt small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
 .opt.on{border-color:var(--a1);box-shadow:0 0 12px var(--glow)}
-/* уведомление-имитация Gmail / SMS */
+/* уведомление-имитация Gmail */
 .notif{position:fixed;top:12px;left:12px;right:12px;max-width:370px;margin-left:auto;z-index:500;background:#fff;color:#202124;border-radius:16px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.55);animation:pop .25s ease;cursor:pointer}
 .notif .nh{display:flex;align-items:center;gap:8px;font-size:12px;color:#5f6368;font-weight:700}
 .notif .ni{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:12px}
-.notif.mail .ni{background:#ea4335}.notif.sms .ni{background:#34a853}
+.notif.mail .ni{background:#ea4335}
 .notif .nt{font-weight:700;margin:6px 0 2px;font-size:14px}.notif .nb{font-size:14px}.notif .nb b{font-size:20px;letter-spacing:3px}
 .notif .nd{font-size:11px;color:#80868b;margin-top:6px}
 /* ===== режим админ-панели ===== */
@@ -1472,15 +1472,11 @@ function applyRole(){
 }
 
 /* ---------- контакты ---------- */
-const normPhone = s => { let d = String(s).replace(/\D/g, ''); if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); return d; };
-const okPhone = d => d.length >= 10 && d.length <= 15;
 const normMail = s => String(s).trim().toLowerCase();
 const okMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
-const maskPhone = d => (d.length === 11 && d[0] === '7') ? `+7 ••• ••• ••${d.slice(-2)}` : `+••• ••• ••${d.slice(-2)}`;
 const maskMail = s => '••••••' + s.split('@')[0].slice(-2) + '@•••••';
 const rsalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 const mkMail = (v, salt) => ({ h: kdf('email:' + v, salt), mask: maskMail(v) });
-const mkPhone = (v, salt) => ({ h: kdf('phone:' + v, salt), mask: maskPhone(v) });
 const checkPw = (u, pw) => kdf(pw, u.salt) === u.pw;
 
 /* ---------- защита от подбора пароля ---------- */
@@ -1496,7 +1492,7 @@ function ensureAdmin(){
   let mig = false; users.forEach(u => { if (u.main && u.role !== 'team'){ u.role = 'team'; mig = true; } }); if (mig) saveUsers();
   if (users.some(u => u.id === ADMIN_ID)) return;
   const a = { id: ADMIN_ID, login: 'A1bekov', name: 'A1bekov', avatar: '', role: 'team', main: true,
-    salt: SEED.salt, pw: SEED.pw, email: SEED.email, phone: SEED.phone,
+    salt: SEED.salt, pw: SEED.pw, email: SEED.email,
     likes: tracks.filter(t => t.liked).map(t => t.id), playlists: [], created: Date.now(),
     consent: { v: POLICY_V, at: Date.now(), by: 'owner' } };
   const oldPl = loadJ('wave_pl', []); if (Array.isArray(oldPl)) a.playlists = oldPl;
@@ -1578,11 +1574,11 @@ function openPolicy(){
   $('#policyBox').innerHTML = `<h3>Политика конфиденциальности</h3>
   <p class="muted" style="font-size:13px">Версия ${POLICY_V}</p>
   <h4>1. Какие данные мы обрабатываем</h4>
-  <ul><li>Логин, отображаемое имя и аватар.</li><li>Адрес электронной почты и номер телефона — <b>только если вы сами их указали</b>.</li><li>Ваши плейлисты и список любимых треков.</li></ul>
+  <ul><li>Логин, отображаемое имя и аватар.</li><li>Адрес электронной почты — <b>только если вы сами его указали</b>.</li><li>Ваши плейлисты и список любимых треков.</li></ul>
   <h4>2. Зачем</h4>
-  <ul><li>Почта и телефон нужны <b>только для восстановления доступа</b> к аккаунту. Мы не используем их для рекламы и рассылок.</li></ul>
+  <ul><li>Почта нужна <b>только для восстановления доступа</b> к аккаунту. Мы не используем их для рекламы и рассылок.</li></ul>
   <h4>3. Конфиденциальность контактов</h4>
-  <ul><li>Почта и телефон хранятся в виде необратимого хеша — в открытом виде они нигде не сохраняются.</li><li>Никому — ни другим пользователям, ни администраторам, ни вам в интерфейсе — не показываются полностью. Видны только последние 2 символа.</li><li>Пароль также хранится только в виде хеша.</li></ul>
+  <ul><li>Почта хранится в защищённом виде и никому не показывается полностью.</li><li>Никому — ни другим пользователям, ни администраторам, ни вам в интерфейсе — не показываются полностью. Видны только последние 2 символа.</li><li>Пароль также хранится только в виде хеша.</li></ul>
   <h4>4. Передача третьим лицам</h4>
   <ul><li>Данные не передаются третьим лицам.</li></ul>
   <h4>5. Ваши права</h4>
@@ -1626,9 +1622,8 @@ function renderAuth(tab = 'login'){
       <div class="field"><label>Пароль (минимум 8 символов)</label><input id="rPw" type="password" autocomplete="new-password"></div>
       <div class="field"><label>Повторите пароль</label><input id="rPw2" type="password" autocomplete="new-password"></div>${showpw}
       <div class="field"><label>Почта Gmail (необязательно)</label><input id="rMail" type="email" autocomplete="off"></div>
-      <div class="field"><label>Телефон для SMS (необязательно)</label><input id="rTel" type="tel" autocomplete="off" placeholder="+7 ..."></div>
-      <p class="muted" style="font-size:12px;line-height:1.4">Почта и телефон нужны только для восстановления пароля: на них придёт одноразовый код. Они скрыты от всех — видны только последние 2 символа.</p>
-      <label class="chk"><input type="checkbox" id="rAgree"><span>Я принимаю <a href="#" data-policy>Политику конфиденциальности</a> и согласен(на) на обработку моих данных. <b>Обязательно, если вы указываете почту или телефон.</b></span></label>
+      <p class="muted" style="font-size:12px;line-height:1.4">Почта нужна только для восстановления пароля: на неё придёт одноразовый код. Она скрыта от всех — видны только последние 2 символа.</p>
+      <label class="chk"><input type="checkbox" id="rAgree"><span>Я принимаю <a href="#" data-policy>Политику конфиденциальности</a> и согласен(на) на обработку моих данных. <b>Обязательно, если вы указываете почту.</b></span></label>
       <div class="err" id="aErr"></div>
       <button class="btn" style="width:100%;justify-content:center" id="aGo">Создать аккаунт</button></form>`;
     $('#fAuth').onsubmit = e => { e.preventDefault(); busy($('#aGo'), doRegister); };
@@ -1649,133 +1644,23 @@ function doLogin(){
 }
 function doRegister(){
   const login = $('#rLogin').value.trim(), name = $('#rName').value.trim(), pw = $('#rPw').value, pw2 = $('#rPw2').value;
-  const mail = normMail($('#rMail').value), tel = normPhone($('#rTel').value), rawTel = $('#rTel').value.trim(), agree = $('#rAgree').checked;
+  const mail = normMail($('#rMail').value), agree = $('#rAgree').checked;
   if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(login)) return showErr('Логин: 3–24 символа — буквы, цифры, _ . -');
   if (users.some(u => u.login.toLowerCase() === login.toLowerCase())) return showErr('Этот логин уже занят');
   if (pw.length < 8) return showErr('Пароль должен быть не короче 8 символов');
   if (pw !== pw2) return showErr('Пароли не совпадают');
   if (mail && !okMail(mail)) return showErr('Некорректная почта');
-  if (rawTel && !okPhone(tel)) return showErr('Некорректный номер телефона');
-  if ((mail || rawTel) && !agree) return showErr('Чтобы указать почту или телефон, примите Политику конфиденциальности');
+  if (mail && !agree) return showErr('Чтобы указать почту, примите Политику конфиденциальности');
   const salt = rsalt();
   const u = { id: 'u_' + uid(), login, name: name || login, avatar: '', role: 'user', main: false, salt, pw: kdf(pw, salt),
-    email: mail ? mkMail(mail, salt) : null, phone: rawTel ? mkPhone(tel, salt) : null,
-    likes: [], playlists: [], created: Date.now(), consent: (mail || rawTel) ? { v: POLICY_V, at: Date.now() } : null };
+    email: mail ? mkMail(mail, salt) : null,
+    likes: [], playlists: [], created: Date.now(), consent: mail ? { v: POLICY_V, at: Date.now() } : null };
   users.push(u); saveUsers(); enterApp(u, { fresh: true, pw, login }); toast('Аккаунт создан. Добро пожаловать!');
 }
 
-/* ---------- восстановление пароля по одноразовому коду ----------
-   Код уходит на почту (Gmail) или на телефон (SMS). Новый пароль можно задать только после ввода кода.
-   ВАЖНО: настоящая отправка писем и SMS невозможна из браузера без сервера.
-   Чтобы подключить реальную отправку, укажите адрес вашего сервера в DELIVERY.url — туда уйдёт
-   POST {channel:'mail'|'sms', to:'адрес или номер', code:'123456'}, а сервер отправит письмо/SMS.
-   Пока адрес пуст, работает ДЕМО: код показывается во всплывающем окне, похожем на уведомление Gmail/SMS. */
-const DELIVERY = { url: '' };
+/* ---------- восстановление пароля: код приходит на почту (логика ниже, в облачном слое) ---------- */
 let rec = null;
-function deliverCode(ch, dest, code){
-  if (DELIVERY.url){
-    fetch(DELIVERY.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: ch, to: dest, code }) })
-      .catch(() => toast('Не удалось отправить код'));
-    return;
-  }
-  const old = $('#notif'); if (old) old.remove();
-  const n = document.createElement('div'); n.id = 'notif'; n.className = 'notif ' + ch;
-  n.innerHTML = ch === 'mail'
-    ? `<div class="nh"><span class="ni">M</span>Gmail · сейчас</div><div class="nt">A1bekovMusic — код подтверждения</div><div class="nb">Ваш код: <b>${code}</b><br>Действует 5 минут. Никому его не сообщайте.</div><div class="nd">Демо-режим: настоящее письмо требует сервера</div>`
-    : `<div class="nh"><span class="ni">✉</span>Сообщения · сейчас</div><div class="nt">A1bekovMusic</div><div class="nb">Код восстановления: <b>${code}</b><br>Никому его не сообщайте.</div><div class="nd">Демо-режим: настоящая SMS требует сервера</div>`;
-  n.onclick = () => n.remove(); document.body.appendChild(n); setTimeout(() => n.remove(), 45000);
-}
-function recMatch(u, ch, raw){
-  if (!u) return false;
-  if (ch === 'mail'){ const m = normMail(raw); return !!(u.email && okMail(m) && kdf('email:' + m, u.salt) === u.email.h); }
-  const p = normPhone(raw); return !!(u.phone && okPhone(p) && kdf('phone:' + p, u.salt) === u.phone.h);
-}
-function recIssue(ch, raw){
-  rec.ch = ch; rec.dest = raw; rec.tries = 0; rec.sentAt = Date.now(); rec.exp = Date.now() + 300000; rec.code = null;
-  if (rec.ok){ const a = new Uint32Array(1); crypto.getRandomValues(a); rec.code = String(100000 + (a[0] % 900000)); deliverCode(ch, raw, rec.code); }
-}
 const recHead = sub => `<div class="logo" style="justify-content:center;padding:0 0 6px"><i>♪</i>A1bekovMusic</div><p class="muted" style="text-align:center;margin-bottom:16px;font-size:14px">${sub}</p>`;
-function renderRec1(ch, loginVal){
-  ch = ch || 'mail';
-  $('#authBox').innerHTML = recHead('Восстановление доступа') + `<form id="fAuth" autocomplete="off">
-    <p class="muted" style="font-size:13px;margin-bottom:10px;line-height:1.45">Выберите, куда отправить одноразовый код. Пароль нельзя сменить, зная только логин, почту или номер — нужен ещё и код.</p>
-    <div class="field"><label>Логин</label><input id="cLogin" maxlength="24" value="${esc(loginVal || '')}"></div>
-    <div class="tabs2" id="chTabs"><button type="button" data-ch="mail" class="${ch === 'mail' ? 'on' : ''}">Почта · Gmail</button><button type="button" data-ch="sms" class="${ch === 'sms' ? 'on' : ''}">Телефон · SMS</button></div>
-    <div class="field"><label>${ch === 'mail' ? 'Почта, указанная в аккаунте' : 'Телефон, указанный в аккаунте'}</label><input id="cDest" type="${ch === 'mail' ? 'email' : 'tel'}" autocomplete="off"></div>
-    <div class="err" id="aErr"></div>
-    <button class="btn" style="width:100%;justify-content:center" id="aGo">Отправить код</button>
-    <p style="text-align:center;margin-top:14px;font-size:13px"><button type="button" class="lnk" id="toLogin">Назад ко входу</button></p></form>`;
-  $('#toLogin').onclick = () => renderAuth('login');
-  $('#chTabs').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => renderRec1(b.dataset.ch, $('#cLogin').value));
-  $('#fAuth').onsubmit = e => { e.preventDefault(); busy($('#aGo'), () => recSend1(ch)); };
-}
-function recSend1(ch){
-  const login = $('#cLogin').value.trim(), key = login.toLowerCase(), raw = $('#cDest').value.trim();
-  if (!login || !raw) return showErr('Введите логин и ' + (ch === 'mail' ? 'почту' : 'телефон'));
-  const left = lockLeft(key); if (left) return showErr(`Слишком много попыток. Подождите ${left} с.`);
-  const u = users.find(x => x.login.toLowerCase() === key), ok = recMatch(u, ch, raw);
-  if (!ok) failMark(key);
-  const need = [ch];
-  if (ok && u.role === 'team') ['mail', 'sms'].forEach(c => { if (c !== ch && (c === 'mail' ? u.email : u.phone)) need.push(c); });
-  rec = { key, uid: ok ? u.id : null, ok, need, done: [] };
-  recIssue(ch, raw); renderRec2();
-}
-function renderRec2(){
-  const ch = rec.ch;
-  $('#authBox').innerHTML = recHead('Введите код') + `<form id="fAuth" autocomplete="off">
-    <p class="muted" style="font-size:13px;margin-bottom:10px;line-height:1.45">Если данные совпали, мы отправили 6-значный код ${ch === 'mail' ? 'на вашу почту — откройте приложение Gmail' : 'на ваш телефон — проверьте SMS'}. Код действует 5 минут.</p>
-    <div class="field"><label>Код из ${ch === 'mail' ? 'письма' : 'SMS'}</label><input id="cCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:6px;font-size:22px;text-align:center"></div>
-    <div class="err" id="aErr"></div>
-    <button class="btn" style="width:100%;justify-content:center" id="aGo">Подтвердить</button>
-    <p style="text-align:center;margin-top:14px;font-size:13px"><button type="button" class="lnk" id="reSend">Отправить код ещё раз</button> · <button type="button" class="lnk" id="toLogin">Отмена</button></p></form>`;
-  $('#toLogin').onclick = () => { rec = null; renderAuth('login'); };
-  $('#reSend').onclick = () => { if (Date.now() - rec.sentAt < 30000) return showErr('Повторно можно через 30 секунд'); recIssue(rec.ch, rec.dest); showErr('Код отправлен повторно', true); };
-  $('#fAuth').onsubmit = e => { e.preventDefault(); recCheck(); };
-  $('#cCode').focus();
-}
-function recCheck(){
-  const v = $('#cCode').value.replace(/\D/g, '');
-  const left = lockLeft(rec.key); if (left) return showErr(`Слишком много попыток. Подождите ${left} с.`);
-  if (!rec.code || Date.now() > rec.exp){ failMark(rec.key); return showErr('Неверный или просроченный код'); }
-  if (v !== rec.code){
-    rec.tries++; failMark(rec.key);
-    if (rec.tries >= 5){ rec.code = null; return showErr('Слишком много ошибок. Запросите новый код.'); }
-    return showErr('Неверный код');
-  }
-  rec.done.push(rec.ch); rec.code = null;
-  const nxt = rec.need.find(c => !rec.done.includes(c));
-  if (nxt) renderRecExtra(nxt); else renderRec3();
-}
-function renderRecExtra(ch){
-  $('#authBox').innerHTML = recHead('Нужна ещё одна проверка') + `<form id="fAuth" autocomplete="off">
-    <p class="muted" style="font-size:13px;margin-bottom:10px;line-height:1.45">Для этого аккаунта нужно подтвердить и второй канал. Введите ${ch === 'mail' ? 'почту (Gmail)' : 'телефон (SMS)'}, указанный в аккаунте.</p>
-    <div class="field"><input id="cDest" type="${ch === 'mail' ? 'email' : 'tel'}" autocomplete="off"></div>
-    <div class="err" id="aErr"></div>
-    <button class="btn" style="width:100%;justify-content:center" id="aGo">Отправить код</button></form>`;
-  $('#fAuth').onsubmit = e => { e.preventDefault(); busy($('#aGo'), () => {
-    const u = users.find(x => x.id === rec.uid), raw = $('#cDest').value.trim();
-    if (!raw) return showErr('Введите данные');
-    if (!recMatch(u, ch, raw)){ failMark(rec.key); return showErr('Данные не совпали'); }
-    recIssue(ch, raw); renderRec2();
-  }); };
-}
-function renderRec3(){
-  $('#authBox').innerHTML = recHead('Новый пароль') + `<form id="fAuth" autocomplete="off">
-    <div class="field"><label>Новый пароль (минимум 8 символов)</label><input id="cPw" type="password" autocomplete="new-password"></div>
-    <div class="field"><label>Повторите новый пароль</label><input id="cPw2" type="password" autocomplete="new-password"></div>
-    <label class="chk" style="margin:4px 0"><input type="checkbox" id="showPw"><span>Показать пароль</span></label>
-    <div class="err" id="aErr"></div>
-    <button class="btn" style="width:100%;justify-content:center" id="aGo">Сменить пароль</button></form>`;
-  $('#showPw').onchange = e => $('#authBox').querySelectorAll('#cPw,#cPw2').forEach(i => i.type = e.target.checked ? 'text' : 'password');
-  $('#fAuth').onsubmit = e => { e.preventDefault(); busy($('#aGo'), () => {
-    const pw = $('#cPw').value, pw2 = $('#cPw2').value, u = users.find(x => x.id === (rec && rec.uid));
-    if (!rec || !rec.ok || !u || rec.need.some(c => !rec.done.includes(c))) return showErr('Сессия восстановления устарела. Начните заново.');
-    if (pw.length < 8) return showErr('Новый пароль должен быть не короче 8 символов');
-    if (pw !== pw2) return showErr('Пароли не совпадают');
-    u.pw = kdf(pw, u.salt); saveUsers(); failClear(rec.key); rec = null;
-    renderAuth('login'); showErr('Пароль изменён. Теперь войдите с новым паролем.', true);
-  }); };
-}
 
 /* ---------- профиль и настройки ---------- */
 function profileHtml(){
@@ -1802,11 +1687,10 @@ function profileHtml(){
       <div class="actions"><button class="btn" id="saveName">Сохранить имя</button><button class="btn ghost" id="chAvatar">${ic('up')} Сменить аватар</button>
       ${me.avatar ? `<button class="btn ghost" id="rmAvatar">Убрать</button>` : ''}</div>
       <h2>Настройки аккаунта</h2>
-      <div class="setcard"><h3>Контакты для восстановления</h3>
+      <div class="setcard"><h3>Почта для восстановления</h3>
         <div class="kv"><span>Почта</span>${cv(me.email, 'не указана')}</div>
-        <div class="kv"><span>Телефон</span>${cv(me.phone, 'не указан')}</div>
-        <p class="muted" style="font-size:12px;margin:8px 0 12px">Контакты скрыты: видны только последние 2 цифры.${me.consent ? ` Согласие с политикой: ${dt(me.consent.at)}.` : ''}</p>
-        <button class="btn ghost" id="editContacts">${ic('edit')} Изменить контакты</button></div>
+        <p class="muted" style="font-size:12px;margin:8px 0 12px">Почта скрыта: видны только последние 2 символа.${me.consent ? ` Согласие с политикой: ${dt(me.consent.at)}.` : ''}</p>
+        <button class="btn ghost" id="editContacts">${ic('edit')} Изменить почту</button></div>
       <div class="setcard"><h3>Пароль</h3><button class="btn ghost" id="editPw">${ic('edit')} Сменить пароль</button></div>
       ${themeCardHtml()}
       <div class="setcard"><h3>Роль «Исполнитель» и загрузка музыки</h3>${up}</div>
@@ -1856,10 +1740,9 @@ function bindProfile(){
   });
 }
 function editContacts(){
-  openSheet(`<h3>Контакты для восстановления</h3>
+  openSheet(`<h3>Почта для восстановления</h3>
     <p class="muted" style="font-size:13px;margin-bottom:6px">Оставьте поле пустым, чтобы не менять. Чтобы удалить — введите «-».</p>
     <div class="field"><label>Почта</label><input id="cMail" type="email" autocomplete="off"></div>
-    <div class="field"><label>Телефон</label><input id="cTel" type="tel" autocomplete="off"></div>
     <div class="field"><label>Текущий пароль</label><input id="cPw" type="password" autocomplete="current-password"></div>
     <label class="chk"><input type="checkbox" id="cAgree"><span>Я принимаю <a href="#" data-policy>Политику конфиденциальности</a> и согласен(на) на обработку этих данных.</span></label>
     <div class="err" id="sErr"></div>
@@ -1867,17 +1750,15 @@ function editContacts(){
   $('#cNo').onclick = closeSheet;
   $('#cOk').onclick = () => busy($('#cOk'), async () => {
     const err = m => { $('#sErr').textContent = m; };
-    const mRaw = $('#cMail').value.trim(), tRaw = $('#cTel').value.trim();
-    const setM = mRaw && mRaw !== '-', setT = tRaw && tRaw !== '-';
-    if (!mRaw && !tRaw) return err('Нечего сохранять');
+    const mRaw = $('#cMail').value.trim();
+    const setM = mRaw && mRaw !== '-';
+    if (!mRaw) return err('Нечего сохранять');
     if (setM && !okMail(normMail(mRaw))) return err('Некорректная почта');
-    if (setT && !okPhone(normPhone(tRaw))) return err('Некорректный номер телефона');
-    if ((setM || setT) && !$('#cAgree').checked) return err('Примите Политику конфиденциальности');
+    if (setM && !$('#cAgree').checked) return err('Примите Политику конфиденциальности');
     if (!(await checkPwCloud($('#cPw').value))) return err('Неверный пароль');
     if (mRaw === '-') me.email = null; else if (setM) me.email = mkMail(normMail(mRaw), me.salt);
-    if (tRaw === '-') me.phone = null; else if (setT) me.phone = mkPhone(normPhone(tRaw), me.salt);
-    if (setM || setT) me.consent = { v: POLICY_V, at: Date.now() };
-    saveContacts(mRaw, tRaw); saveUsers(); closeSheet(); render(); toast('Контакты сохранены');
+    if (setM) me.consent = { v: POLICY_V, at: Date.now() };
+    saveContacts(mRaw); saveUsers(); closeSheet(); render(); toast('Почта сохранена');
   });
 }
 function editPw(){
@@ -1985,7 +1866,7 @@ let admTab = 'over', admQ = '';
 const TKIND = { idea: 'Предложение об улучшении', question: 'Вопрос', other: 'Другое' };
 const TSTAT = { new: 'Новая', answered: 'Есть ответ', closed: 'Закрыта' };
 const avHtml = u => `<div class="avatar${u.role === 'team' ? ' r-team' : u.role === 'admin' ? ' r-admin' : ''}" ${u.avatar ? `style="background-image:url(${u.avatar})"` : ''}>${u.avatar ? '' : esc((u.name || u.login).trim().charAt(0).toUpperCase())}</div>`;
-const contMask = u => `${u.email ? esc(u.email.mask) : '—'} · ${u.phone ? esc(u.phone.mask) : '—'}`;
+const contMask = u => u.email ? esc(u.email.mask) : '—';
 function userRowHtml(u){
   const acts = [];
   if (u.id !== me.id && roleOptions(u).length) acts.push(`<button class="abtn" data-uid="${u.id}">${ic('shield')} Роль</button>`);
@@ -2120,7 +2001,7 @@ let snapU = {}, snapD = {}, suT = 0;
 const checkPwCloud = async pw => !(await SB.auth.signInWithPassword({ email: MAIL(me.login), password: pw })).error;
 const rowToUser = r => Object.assign({ id: r.id, login: r.login, role: r.role, main: !!r.main, salt: r.id, created: Date.parse(r.created) || 0 }, r.data || {}, r.blocked ? { blocked: r.blocked } : {});
 const userRow = u => { const { id, login, role, main, blocked, created, salt, pw, email, phone, ...rest } = u;
-  return { id, role, blocked: blocked || null, data: Object.assign(rest, { email: email ? { mask: email.mask } : null, phone: phone ? { mask: phone.mask } : null }) }; };
+  return { id, role, blocked: blocked || null, data: Object.assign(rest, { email: email ? { mask: email.mask } : null }) }; };
 const rowToTrack = r => ({ id: r.id, title: r.title, artist: r.artist, owner: r.owner, url: r.audio_url, path: r.audio_path, cover: r.cover || '', duration: r.duration || 0, lyrics: r.lyrics || undefined, added: Number(r.added) || 0 });
 async function loadAll(){
   const [p, t, d] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*')]);
@@ -2175,58 +2056,54 @@ async function doLogin(){
 }
 async function doRegister(){
   const login = $('#rLogin').value.trim(), name = $('#rName').value.trim(), pw = $('#rPw').value, pw2 = $('#rPw2').value;
-  const mail = normMail($('#rMail').value), tel = normPhone($('#rTel').value), rawTel = $('#rTel').value.trim(), agree = $('#rAgree').checked;
+  const mail = normMail($('#rMail').value), agree = $('#rAgree').checked;
   if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(login)) return showErr('Логин: 3–24 символа — буквы, цифры, _ . -');
   if (pw.length < 8) return showErr('Пароль должен быть не короче 8 символов');
   if (pw !== pw2) return showErr('Пароли не совпадают');
   if (mail && !okMail(mail)) return showErr('Некорректная почта');
-  if (rawTel && !okPhone(tel)) return showErr('Некорректный номер телефона');
-  if ((mail || rawTel) && !agree) return showErr('Чтобы указать почту или телефон, примите Политику конфиденциальности');
+  if (mail && !agree) return showErr('Чтобы указать почту, примите Политику конфиденциальности');
   const r = await SB.auth.signUp({ email: MAIL(login), password: pw });
   if (r.error) return showErr(/registered|already/i.test(r.error.message) ? 'Этот логин уже занят' : 'Ошибка: ' + r.error.message);
   if (!r.data.session) return showErr('В Supabase отключите «Confirm email» (Authentication → Providers → Email)');
   const row = { id: r.data.user.id, login, data: { name: name || login, avatar: '', likes: [], playlists: [],
-    email: mail ? { mask: maskMail(mail) } : null, phone: rawTel ? { mask: maskPhone(tel) } : null, consent: (mail || rawTel) ? { v: POLICY_V, at: Date.now() } : null } };
+    email: mail ? { mask: maskMail(mail) } : null, consent: mail ? { v: POLICY_V, at: Date.now() } : null } };
   const q = await SB.from('a1_profiles').insert(row);
   if (q.error){ await SB.auth.signOut(); return showErr(/duplicate|unique/i.test(q.error.message) ? 'Этот логин уже занят' : 'Ошибка: ' + q.error.message); }
-  if (mail || rawTel) await SB.from('a1_contacts').upsert({ user_id: row.id, email: mail || null, phone: rawTel ? tel : null });
+  if (mail) await SB.from('a1_contacts').upsert({ user_id: row.id, email: mail });
   await loadAll(); enterApp(users.find(x => x.id === r.data.user.id), { fresh: true, pw, login, persist: true }); toast('Аккаунт создан. Добро пожаловать!');
 }
-async function saveContacts(mRaw, tRaw){
+async function saveContacts(mRaw){
   const row = { user_id: me.id };
   if (mRaw === '-') row.email = null; else if (mRaw) row.email = normMail(mRaw);
-  if (tRaw === '-') row.phone = null; else if (tRaw) row.phone = normPhone(tRaw);
   const q = await SB.from('a1_contacts').upsert(row); if (q.error) toast('Контакты не сохранились: ' + q.error.message);
 }
 let rc = null;
 function renderRec1(ch, loginVal){
-  ch = ch || 'mail';
+  ch = 'mail';
   $('#authBox').innerHTML = recHead('Восстановление доступа') + `<form id="fAuth" autocomplete="off">
-    <p class="muted" style="font-size:13px;margin-bottom:10px;line-height:1.45">Мы отправим одноразовый код на почту или телефон, указанные при регистрации.</p>
+    <p class="muted" style="font-size:13px;margin-bottom:10px;line-height:1.45">Мы отправим одноразовый код на почту, указанную при регистрации.</p>
     <div class="field"><label>Логин</label><input id="cLogin" maxlength="24" value="${esc(loginVal || '')}"></div>
-    <div class="tabs2" id="chTabs"><button type="button" data-ch="mail" class="${ch === 'mail' ? 'on' : ''}">Почта</button><button type="button" data-ch="sms" class="${ch === 'sms' ? 'on' : ''}">Телефон · SMS</button></div>
-    <div class="field"><label>${ch === 'mail' ? 'Почта из аккаунта' : 'Телефон из аккаунта'}</label><input id="cDest" type="${ch === 'mail' ? 'email' : 'tel'}" autocomplete="off"></div>
+    <div class="field"><label>Почта из аккаунта</label><input id="cDest" type="email" autocomplete="off"></div>
     <div class="err" id="aErr"></div>
     <button class="btn" style="width:100%;justify-content:center" id="aGo">Отправить код</button>
     <p style="text-align:center;margin-top:14px;font-size:13px"><button type="button" class="lnk" id="toLogin">Назад ко входу</button></p></form>`;
   $('#toLogin').onclick = () => renderAuth('login');
-  $('#chTabs').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => renderRec1(b.dataset.ch, $('#cLogin').value));
   $('#fAuth').onsubmit = e => { e.preventDefault(); recStart(ch); };
 }
 async function recStart(ch){
   const login = $('#cLogin').value.trim(), dest = $('#cDest').value.trim();
-  if (!login || !dest) return showErr('Введите логин и ' + (ch === 'mail' ? 'почту' : 'телефон'));
+  if (!login || !dest) return showErr('Введите логин и почту');
   const left = lockLeft(login.toLowerCase()); if (left) return showErr(`Слишком много попыток. Подождите ${left} с.`);
   const b = $('#aGo'); b.disabled = true;
   const r = await SB.functions.invoke('recover', { body: { action: 'start', login, channel: ch, dest } });
   b.disabled = false;
   const e = r.error ? 'fail' : (r.data && r.data.error);
-  if (e) return showErr(e === 'sms_unavailable' ? 'SMS пока не подключены. Используйте почту.' : 'Не удалось отправить код. Попробуйте позже.');
+  if (e) return showErr('Не удалось отправить код. Попробуйте позже.');
   rc = { login, ch, dest }; renderRec2();
 }
 function renderRec2(){
   $('#authBox').innerHTML = recHead('Введите код') + `<form id="fAuth" autocomplete="off">
-    <p class="muted" style="font-size:13px;margin-bottom:10px;line-height:1.45">Если данные совпали, мы отправили 6-значный код ${rc.ch === 'mail' ? 'на почту' : 'по SMS'}. Он действует 10 минут.</p>
+    <p class="muted" style="font-size:13px;margin-bottom:10px;line-height:1.45">Если данные совпали, мы отправили 6-значный код на почту. Он действует 10 минут.</p>
     <div class="field"><label>Код</label><input id="cCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:6px;font-size:22px;text-align:center"></div>
     <div class="field"><label>Новый пароль (минимум 8 символов)</label><input id="cPw" type="password" autocomplete="new-password"></div>
     <div class="field"><label>Повторите пароль</label><input id="cPw2" type="password" autocomplete="new-password"></div>
