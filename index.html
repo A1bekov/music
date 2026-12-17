@@ -1182,7 +1182,16 @@ $$('[data-nav]').forEach(b => b.onclick = () => go(b.dataset.nav));
     const d = drag; drag = null;
     nav.classList.remove('drag', 'press');
     tabs().forEach(b => b.classList.remove('hot'));
-    if (!d.moving) return;
+    if (!d.moving){
+      /* обычное касание: переключаем сразу, не дожидаясь click */
+      if (cancel || Math.abs(e.clientX - d.x0) > 10) return;
+      const x = rel(e), b = tabs().find(t => x >= t.offsetLeft && x <= t.offsetLeft + t.offsetWidth);
+      if (b){
+        suppress = true; setTimeout(() => { suppress = false; }, 400);
+        if (!b.classList.contains('on')){ if (navigator.vibrate) navigator.vibrate(6); go(b.dataset.nav); }
+      }
+      return;
+    }
     suppress = true; setTimeout(() => { suppress = false; }, 400);
     if (!cancel && d.last && !d.last.classList.contains('on')) go(d.last.dataset.nav); else sync();
   };
