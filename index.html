@@ -973,38 +973,38 @@ function askMeta(file, i, n, def){
     const mods = isMod(me);
     openSheet(`<h3>Новый трек${n > 1 ? ` (${i} из ${n})` : ''}</h3>
       <p class="muted" style="font-size:13px;margin:0 0 10px;word-break:break-all">Файл: ${esc(file.name)}</p>
-      <div class="field"><label>Название песни *</label><input id="mTitle" maxlength="120" value="${esc(def.title)}" autocomplete="off"></div>
-      <div class="field"><label>Автор *</label><input id="mArtist" maxlength="120" value="${esc(def.artist)}" autocomplete="off"></div>
+      <div class="field"><label>Название песни *</label><input id="ntTitle" maxlength="120" value="${esc(def.title)}" autocomplete="off"></div>
+      <div class="field"><label>Автор *</label><input id="ntArtist" maxlength="120" value="${esc(def.artist)}" autocomplete="off"></div>
       <div class="field"><label>Фото (необязательно)</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <div class="cover" id="mCov" style="width:56px;height:56px;flex:none">${ic('note')}</div>
-        <button class="btn ghost" id="mPick" type="button">${ic('plus')} Выбрать фото</button><button class="btn ghost" id="mClr" type="button" hidden>Убрать</button></div></div>
-      <div class="muted" id="mDup" style="font-size:13px;min-height:18px"></div>
-      <div class="err" id="sErr"></div>
-      <div class="row-btns" style="flex-direction:column-reverse;gap:8px;align-items:stretch"><button class="btn ghost" id="mNo" type="button" style="width:100%;justify-content:center;flex:none">Пропустить</button><button class="btn" id="mOk" type="button" style="width:100%;justify-content:center;flex:none;white-space:normal;min-height:46px"></button></div>`);
+        <div class="cover" id="ntCov" style="width:56px;height:56px;flex:none">${ic('note')}</div>
+        <button class="btn ghost" id="ntPick" type="button">${ic('plus')} Выбрать фото</button><button class="btn ghost" id="ntClr" type="button" hidden>Убрать</button></div></div>
+      <div class="muted" id="ntDup" style="font-size:13px;min-height:18px"></div>
+      <div class="err" id="ntErr"></div>
+      <div class="row-btns" style="flex-direction:column-reverse;gap:8px;align-items:stretch"><button class="btn ghost" id="ntNo" type="button" style="width:100%;justify-content:center;flex:none">Пропустить</button><button class="btn" id="ntOk" type="button" style="width:100%;justify-content:center;flex:none;white-space:normal;min-height:46px"></button></div>`);
     const finish = v => { if (done) return; done = true; obs.disconnect(); closeSheet(); res(v); };
     const obs = new MutationObserver(() => { if (!$('#overlay').classList.contains('open')) finish(null); });
     obs.observe($('#overlay'), { attributes: true, attributeFilter: ['class'] });
     const check = () => {
-      const t = $('#mTitle').value.trim(), a = $('#mArtist').value.trim();
+      const t = $('#ntTitle').value.trim(), a = $('#ntArtist').value.trim();
       const dup = t && a ? strictDup(t, a, tracks) : null;
-      $('#mDup').textContent = dup ? '⚠ Такой трек уже есть в библиотеке. Опубликовать его нельзя: заявка уйдёт модераторам с данными об авторе.' : '';
-      $('#mOk').textContent = (mods && !dup) ? 'Опубликовать' : 'Отправить на модерацию';
+      $('#ntDup').textContent = dup ? '⚠ Такой трек уже есть в библиотеке. Опубликовать его нельзя: заявка уйдёт модераторам с данными об авторе.' : '';
+      $('#ntOk').textContent = (mods && !dup) ? 'Опубликовать' : 'Отправить на модерацию';
     };
-    $('#mTitle').oninput = $('#mArtist').oninput = check; check();
-    $('#mPick').onclick = async () => {
+    $('#ntTitle').oninput = $('#ntArtist').oninput = check; check();
+    $('#ntPick').onclick = async () => {
       const f = await pickImage(); if (!f) return;
       cover = await resizeImage(f, 400);
-      const c = $('#mCov'); c.style.backgroundImage = `url(${cover})`; c.innerHTML = ''; $('#mClr').hidden = false;
+      const c = $('#ntCov'); c.style.backgroundImage = `url(${cover})`; c.innerHTML = ''; $('#ntClr').hidden = false;
     };
-    $('#mClr').onclick = () => { cover = ''; const c = $('#mCov'); c.style.backgroundImage = ''; c.innerHTML = ic('note'); $('#mClr').hidden = true; };
-    $('#mNo').onclick = () => finish(null);
-    $('#mOk').onclick = () => {
-      const title = $('#mTitle').value.trim(), artist = $('#mArtist').value.trim();
-      if (!title) return $('#sErr').textContent = 'Напишите название песни';
-      if (!artist) return $('#sErr').textContent = 'Напишите автора';
+    $('#ntClr').onclick = () => { cover = ''; const c = $('#ntCov'); c.style.backgroundImage = ''; c.innerHTML = ic('note'); $('#ntClr').hidden = true; };
+    $('#ntNo').onclick = () => finish(null);
+    $('#ntOk').onclick = () => {
+      const title = $('#ntTitle').value.trim(), artist = $('#ntArtist').value.trim();
+      if (!title) return $('#ntErr').textContent = 'Напишите название песни';
+      if (!artist) return $('#ntErr').textContent = 'Напишите автора';
       finish({ title, artist, cover });
     };
-    setTimeout(() => $('#mTitle') && $('#mTitle').focus(), 50);
+    setTimeout(() => $('#ntTitle') && $('#ntTitle').focus(), 50);
   });
 }
 async function addFiles(files){
