@@ -1028,18 +1028,18 @@ function render(){
     if (!tracks.length) html += dropZone();
     else {
       const liked = tracks.filter(t => isLiked(t));
-      html += `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>${canUpload() ? `<button class="btn ghost" id="addMore">${ic('plus')} Добавить треки</button><button class="btn ghost" id="newAlb">${ic('plus')} Создать альбом</button>` : ''}</div>`;
+      html += `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>${canUpload() ? `<button class="btn ghost" id="addMore">${ic('plus')} Добавить треки</button><button class="btn ghost" id="newAlb">${ic('plus')} Создать плейлист</button>` : ''}</div>`;
       if (playlists.length || liked.length){
         html += `<h2>Ваши подборки</h2><div class="grid">
           <button class="card" data-nav="liked"><div class="cover" style="background-image:linear-gradient(135deg,#d8d8d8,#6a6a70)">${ic('heart')}</div><b>Любимые</b><span>${liked.length} ${plural(liked.length)}</span></button>
           ${playlists.slice(0,5).map(p => plCard(p)).join('')}</div>`;
       }
       const albs = allAlbums();
-      html += `<h2>Альбомы</h2>` + (albs.length ? `<div class="grid">${albs.map(albumCard).join('')}</div>`
-        : `<p class="muted">Пока нет альбомов${canUpload() ? ' — нажмите «Создать альбом» и соберите свои песни в одном месте' : ''}.</p>`)
-        + `<p class="muted" style="margin-top:16px;font-size:13px">Песни без альбома можно найти через «Поиск».</p>`;
+      html += `<h2>Плейлисты авторов</h2>` + (albs.length ? `<div class="grid">${albs.map(albumCard).join('')}</div>`
+        : `<p class="muted">Пока нет плейлистов${canUpload() ? ' — нажмите «Создать плейлист» и соберите свои песни в одном месте' : ''}.</p>`)
+        + `<p class="muted" style="margin-top:16px;font-size:13px">Песни без плейлиста можно найти через «Поиск».</p>`;
       const own = canUpload() ? sorted.filter(t => ownerOf(t) === me.id) : [];
-      if (own.length){ html += `<h2>Моя библиотека</h2><p class="muted" style="margin:-6px 0 8px;font-size:13px">Все ваши загруженные песни — видны только вам на главной. Здесь их можно изменить, удалить и добавить в альбом.</p>` + rowsHtml(own); curList = own.map(t => t.id); }
+      if (own.length){ html += `<h2>Моя библиотека</h2><p class="muted" style="margin:-6px 0 8px;font-size:13px">Все ваши загруженные песни — видны только вам на главной. Здесь их можно изменить, удалить и добавить в плейлист.</p>` + rowsHtml(own); curList = own.map(t => t.id); }
       html += canUpload() ? `<div style="height:10px"></div>` + dropZone() : '';
     }
   }
@@ -1057,7 +1057,7 @@ function render(){
       <div class="grid" style="margin-top:16px">
         <button class="card" data-nav="liked"><div class="cover" style="background-image:linear-gradient(135deg,#d8d8d8,#6a6a70)">${ic('heart')}</div><b>Любимые</b><span>${liked.length} ${plural(liked.length)}</span></button>
         ${playlists.map(plCard).join('')}
-      </div>`;
+      </div>` + (allAlbums().length ? `<h2>Плейлисты авторов</h2><div class="grid">${allAlbums().map(albumCard).join('')}</div>` : '');
   }
 
   else if (view === 'liked' || view === 'pl'){
@@ -1101,7 +1101,7 @@ function render(){
   $('#main').classList.toggle('no-mini', cur === null);
   $('#mini').style.display = (cur === null) ? 'none' : '';
 }
-/* ---------- альбомы исполнителей (хранятся в профиле автора, видны всем) ---------- */
+/* ---------- плейлисты исполнителей (хранятся в профиле автора, видны всем) ---------- */
 function allAlbums(){
   const out = [];
   users.forEach(u => { if (u.blocked && !isStaff(me)) return; (u.albums || []).forEach(a => out.push({ a, u })); });
@@ -1120,36 +1120,36 @@ function userAlbumsHtml(u){
   const list = (u.albums || []).slice().sort((a, b) => (b.created || 0) - (a.created || 0)).map(a => ({ a, u }));
   const mineBtn = me && me.id === u.id && canUpload();
   if (!list.length && !mineBtn) return '';
-  return `<h2>Альбомы</h2>` + (mineBtn ? `<div class="actions" style="margin-top:0"><button class="btn ghost" id="newAlb">${ic('plus')} Создать альбом</button></div>` : '')
-    + (list.length ? `<div class="grid">${list.map(albumCard).join('')}</div>` : `<p class="muted">Альбомов пока нет</p>`);
+  return `<h2>Плейлисты</h2>` + (mineBtn ? `<div class="actions" style="margin-top:0"><button class="btn ghost" id="newAlb">${ic('plus')} Создать плейлист</button></div>` : '')
+    + (list.length ? `<div class="grid">${list.map(albumCard).join('')}</div>` : `<p class="muted">Плейлистов пока нет</p>`);
 }
 function albumViewHtml(id){
   const back = `<div class="actions" style="margin-top:12px"><button class="btn ghost" id="uBack">‹ Назад</button></div>`;
   const x = findAlbum(id);
-  if (!x) return back + `<div class="drop"><p>Альбом не найден</p></div>`;
+  if (!x) return back + `<div class="drop"><p>Плейлист не найден</p></div>`;
   const a = x.a, u = x.u, list = albumTracks(a); curList = list.map(t => t.id);
   const total = list.reduce((s, t) => s + (t.duration || 0), 0);
-  return back + `<div class="hero">${coverHtml({ id: a.id, cover: albumCover(a) })}<div class="meta"><small>Альбом</small><h1>${esc(a.name)}</h1>
+  return back + `<div class="hero">${coverHtml({ id: a.id, cover: albumCover(a) })}<div class="meta"><small>Плейлист автора</small><h1>${esc(a.name)}</h1>
     <div class="muted"><button class="lnk" data-user="${u.id}" style="color:inherit">${esc(u.name)}</button> • ${list.length} ${plural(list.length)}${total ? ', ' + Math.round(total / 60) + ' мин' : ''}</div></div></div>
     <div class="actions">${list.length ? `<button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>` : ''}
-    ${canManageAlbum(u) ? `<button class="btn ghost" id="albEdit">${ic('edit')} Изменить альбом</button><button class="btn danger" id="albDel">${ic('trash')} Удалить альбом</button>` : ''}</div>`
-    + (list.length ? rowsHtml(list) : `<div class="drop"><p>В альбоме пока нет песен</p></div>`);
+    ${canManageAlbum(u) ? `<button class="btn ghost" id="albEdit">${ic('edit')} Изменить плейлист</button><button class="btn danger" id="albDel">${ic('trash')} Удалить плейлист</button>` : ''}</div>`
+    + (list.length ? rowsHtml(list) : `<div class="drop"><p>В плейлисте пока нет песен</p></div>`);
 }
 function albumSheet(id){
   const x = id ? findAlbum(id) : null, owner = x ? x.u : me;
-  if (!owner || !canManageAlbum(owner) || (!x && !canUpload())) return toast('Создавать альбомы могут только Исполнители');
+  if (!owner || !canManageAlbum(owner) || (!x && !canUpload())) return toast('Создавать плейлисты могут только Исполнители');
   const a = x ? x.a : { id: uid(), name: '', cover: '', ids: [], created: Date.now() };
   let cover = a.cover || '';
-  const taken = new Set(); (owner.albums || []).forEach(al => { if (al.id !== a.id) (al.ids || []).forEach(i => taken.add(i)); });
+  const taken = new Set();
   const inA = id => (a.ids || []).indexOf(id);
   const mine = tracks.filter(t => ownerOf(t) === owner.id && !taken.has(t.id)).sort((p, q) => (inA(p.id) >= 0 && inA(q.id) >= 0) ? inA(p.id) - inA(q.id) : inA(p.id) >= 0 ? -1 : inA(q.id) >= 0 ? 1 : q.added - p.added);
-  openSheet(`<h3>${x ? 'Изменить альбом' : 'Новый альбом'}</h3>
+  openSheet(`<h3>${x ? 'Изменить плейлист' : 'Новый плейлист'}</h3>
     <div class="edit-cover"><div class="cover" id="aCover"></div>
     <div><button class="btn ghost" id="aImg">${ic('up')} Обложка</button> <button class="btn ghost" id="aImgRm" style="margin-top:8px">Сбросить</button></div></div>
-    <div class="field"><label>Название альбома</label><input id="aName" maxlength="60" value="${esc(a.name)}"></div>
-    <div class="field"><label>Песни в альбоме</label></div>
-    ${mine.length ? `<p class="muted" style="font-size:12px;margin:-4px 0 6px">Отметьте песни и расставьте порядок стрелками ↑ ↓ — в таком порядке они пойдут в альбоме.</p><div id="aList">` + mine.map(t => `<div class="sheet-item" data-tid="${t.id}" style="padding:6px 6px 6px 10px"><label style="flex:1;display:flex;gap:12px;align-items:center;min-width:0;cursor:pointer"><input type="checkbox" value="${t.id}" ${(a.ids || []).includes(t.id) ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--a1);flex:none"><span style="min-width:0"><div class="t-title">${esc(t.title)}</div><div class="t-art">${esc(t.artist)}</div></span></label><button type="button" class="icon-btn" data-mv="-1" aria-label="Выше">↑</button><button type="button" class="icon-btn" data-mv="1" aria-label="Ниже">↓</button></div>`).join('') + `</div>`
-      : `<p class="muted" style="font-size:13px">Нет свободных треков: сначала загрузите песни. Песня может быть только в одном альбоме.</p>`}
+    <div class="field"><label>Название плейлиста</label><input id="aName" maxlength="60" value="${esc(a.name)}"></div>
+    <div class="field"><label>Песни в плейлисте</label></div>
+    ${mine.length ? `<p class="muted" style="font-size:12px;margin:-4px 0 6px">Отметьте песни и расставьте порядок стрелками ↑ ↓ — в таком порядке они пойдут в плейлисте.</p><div id="aList">` + mine.map(t => `<div class="sheet-item" data-tid="${t.id}" style="padding:6px 6px 6px 10px"><label style="flex:1;display:flex;gap:12px;align-items:center;min-width:0;cursor:pointer"><input type="checkbox" value="${t.id}" ${(a.ids || []).includes(t.id) ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--a1);flex:none"><span style="min-width:0"><div class="t-title">${esc(t.title)}</div><div class="t-art">${esc(t.artist)}</div></span></label><button type="button" class="icon-btn" data-mv="-1" aria-label="Выше">↑</button><button type="button" class="icon-btn" data-mv="1" aria-label="Ниже">↓</button></div>`).join('') + `</div>`
+      : `<p class="muted" style="font-size:13px">Сначала загрузите песни.</p>`}
     <div class="err" id="sErr"></div>
     <div class="row-btns"><button class="btn ghost" id="aNo">Отмена</button><button class="btn" id="aOk">Сохранить</button></div>`);
   const paint = () => { const e = $('#aCover'); e.setAttribute('style', coverStyle({ id: a.id, cover })); e.innerHTML = cover ? '' : ic('note'); };
@@ -1165,19 +1165,19 @@ function albumSheet(id){
     else if (d > 0 && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
   };
   $('#aOk').onclick = () => {
-    const name = $('#aName').value.trim(); if (!name) return $('#sErr').textContent = 'Введите название альбома';
+    const name = $('#aName').value.trim(); if (!name) return $('#sErr').textContent = 'Введите название плейлиста';
     const sel = $$('#sheet input[type=checkbox]:checked').map(i => i.value);
     a.name = name; a.cover = cover;
     a.ids = sel;
     if (!x){ owner.albums = owner.albums || []; owner.albums.push(a); }
-    saveUsers(); closeSheet(); toast(x ? 'Альбом сохранён' : 'Альбом создан');
+    saveUsers(); closeSheet(); toast(x ? 'Плейлист сохранён' : 'Плейлист создан');
     x ? render() : go('album', a.id);
   };
 }
 function deleteAlbum(id){
   const x = findAlbum(id); if (!x || !canManageAlbum(x.u)) return;
-  if (!confirm('Удалить альбом? Песни останутся в библиотеке.')) return;
-  x.u.albums = x.u.albums.filter(al => al.id !== id); saveUsers(); toast('Альбом удалён'); go('home');
+  if (!confirm('Удалить плейлист? Песни останутся в библиотеке.')) return;
+  x.u.albums = x.u.albums.filter(al => al.id !== id); saveUsers(); toast('Плейлист удалён'); go('home');
 }
 const plural = n => { const m = n % 10, h = n % 100; return h > 10 && h < 15 ? 'треков' : m === 1 ? 'трек' : m > 1 && m < 5 ? 'трека' : 'треков'; };
 function plCard(p){
@@ -1223,7 +1223,7 @@ function bind(){
       const ppl = peopleHtml(s);
       const albF = allAlbums().filter(x => x.a.name.toLowerCase().includes(s));
       res.innerHTML = (found.length ? '<h2 style="margin-top:0">Треки</h2>' + rowsHtml(found) : '')
-        + (albF.length ? '<h2>Альбомы</h2><div class="grid">' + albF.map(albumCard).join('') + '</div>' : '')
+        + (albF.length ? '<h2>Плейлисты авторов</h2><div class="grid">' + albF.map(albumCard).join('') + '</div>' : '')
         + (ppl.perf ? '<h2>Исполнители</h2>' + ppl.perf : '')
         + (ppl.other ? '<h2>Пользователи</h2>' + ppl.other : '')
         || `<p class="muted">Ничего не найдено</p>`;
@@ -1423,9 +1423,9 @@ function trackMenu(id){
   if (users.some(u => u.id === ownerOf(t))) items.push({ label: 'Профиль автора', icon: 'user', fn: () => openUser(ownerOf(t)) });
   if (view === 'album'){ const ax = findAlbum(viewArg); if (ax && canManageAlbum(ax.u)){
       const mv = d => () => { const ids = ax.a.ids, i = ids.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; saveUsers(); render(); };
-      items.push({ label: 'Поднять выше в альбоме', icon: 'up', fn: mv(-1) }, { label: 'Опустить ниже в альбоме', icon: 'down', fn: mv(1) });
+      items.push({ label: 'Поднять выше в плейлисте', icon: 'up', fn: mv(-1) }, { label: 'Опустить ниже в плейлисте', icon: 'down', fn: mv(1) });
     }
-    if (ax && canManageAlbum(ax.u)) items.push({ label: 'Убрать из альбома', icon: 'list', fn: () => { ax.a.ids = ax.a.ids.filter(i => i !== id); saveUsers(); render(); } }); }
+    if (ax && canManageAlbum(ax.u)) items.push({ label: 'Убрать из плейлиста', icon: 'list', fn: () => { ax.a.ids = ax.a.ids.filter(i => i !== id); saveUsers(); render(); } }); }
   if (view === 'pl') items.push({ label: 'Убрать из этого плейлиста', icon: 'list', fn: () => { const p = playlists.find(x => x.id === viewArg); p.ids = p.ids.filter(i => i !== id); savePl(); render(); } });
   if (canEdit(t)){
     items.push({ label: 'Изменить название и обложку', icon: 'edit', fn: () => editTrack(id) });
@@ -2476,7 +2476,7 @@ async function flushAlbums(){
     if (snapA[a.id] && snapA[a.id].j === j) continue;
     if (u.id !== me.id && !isTeam(me)) continue;
     const q = await SB.from('a1_albums').upsert({ id: a.id, owner: u.id, name: a.name, cover: a.cover || '', ids: a.ids || [], created: a.created || Date.now() });
-    if (q.error) toast('Не удалось сохранить альбом: ' + q.error.message); else snapA[a.id] = { j, o: u.id };
+    if (q.error) toast('Не удалось сохранить плейлист: ' + q.error.message); else snapA[a.id] = { j, o: u.id };
   }
   for (const id of Object.keys(snapA)) if (!seen.has(id)){
     if (snapA[id].o === me.id || isTeam(me)) await SB.from('a1_albums').delete().eq('id', id);
