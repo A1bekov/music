@@ -738,6 +738,13 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 .btn:active,.icon-btn:active,.play-btn:active,.big-play:active,.chip:active,.abtn:active,.sw:active,.opt:active,.bottomnav button:active{transform:scale(.9);filter:brightness(.86);transition-duration:.07s}
 .row:active,.nav-item:active,.sheet-item:active,.card:active,.stat:active,.adm-tile:active,.adm-tabs button:active,.tabs2 button:active{transform:scale(.97);filter:brightness(.9);transition-duration:.07s}
 .btn:active,.abtn:active,.big-play:active{box-shadow:inset 0 3px 10px rgba(0,0,0,.28)}
+
+/* фикс: эффект нажатия не должен сдвигать кнопки в строке трека (иначе клик по ⋯ и ♥ терялся) */
+.row .icon-btn:active{transform:none;filter:none}
+.row .icon-btn svg{transition:transform .07s,filter .07s}
+.row .icon-btn:active svg{transform:scale(.8);filter:brightness(.86)}
+.row:has(.icon-btn:active){transform:none;filter:none}
+.row .icon-btn{position:relative;z-index:1;touch-action:manipulation}
 </style>
 </head>
 <body>
