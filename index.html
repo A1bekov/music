@@ -1029,6 +1029,8 @@ function render(){
       html += `<h2>Альбомы</h2>` + (albs.length ? `<div class="grid">${albs.map(albumCard).join('')}</div>`
         : `<p class="muted">Пока нет альбомов${canUpload() ? ' — нажмите «Создать альбом» и соберите свои песни в одном месте' : ''}.</p>`)
         + `<p class="muted" style="margin-top:16px;font-size:13px">Песни без альбома можно найти через «Поиск».</p>`;
+      const own = canUpload() ? sorted.filter(t => ownerOf(t) === me.id) : [];
+      if (own.length){ html += `<h2>Моя библиотека</h2><p class="muted" style="margin:-6px 0 8px;font-size:13px">Все ваши загруженные песни — видны только вам на главной. Здесь их можно изменить, удалить и добавить в альбом.</p>` + rowsHtml(own); curList = own.map(t => t.id); }
       html += canUpload() ? `<div style="height:10px"></div>` + dropZone() : '';
     }
   }
@@ -1175,6 +1177,7 @@ function plCard(p){
 }
 
 /* ---------- event binding for content ---------- */
+const sorted0 = () => [...tracks].sort((a, b) => b.added - a.added);
 function bind(){
   const c = $('#content');
   c.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => go(b.dataset.nav));
@@ -1182,8 +1185,9 @@ function bind(){
   bindRows(c); bindUsers(c); bindAlbums(c);
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   on('#uBack', () => go(navPrev.v || 'home', navPrev.a));
-  on('#playAll', () => curList.length && play(curList[0], curList));
-  on('#shufAll', () => { if (!curList.length) return; shuffle = true; updateUI(); play(curList[Math.floor(Math.random()*curList.length)], curList); });
+  const homeAll = () => view === 'home' ? sorted0().map(t => t.id) : curList;
+  on('#playAll', () => { const L = homeAll(); L.length && play(L[0], L); });
+  on('#shufAll', () => { const L = homeAll(); if (!L.length) return; shuffle = true; updateUI(); play(L[Math.floor(Math.random()*L.length)], L); });
   on('#addMore', chooseFiles); on('#dropBtn', chooseFiles);
   on('#newPl', () => createPlaylist());
   on('#plAdd', addToCurrentPlaylist);
