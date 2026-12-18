@@ -870,6 +870,15 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 .hchip button{padding:8px 6px 8px 14px;font-weight:600}.hchip button+button{padding:8px 12px 8px 4px;color:var(--muted);font-size:16px;line-height:1}
 .hchip button+button:hover{color:var(--text)}
 </style>
+<style>
+.trk2{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;min-width:0}
+.trk2.one{grid-template-columns:1fr}
+.trk2 .list-head,.trk2 .num{display:none}
+.trk2 .row{grid-template-columns:1fr auto 40px 40px;min-width:0}
+.trk2 .row .dur{display:block}
+.trk2 .t-title,.trk2 .t-art{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){.trk2{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 
@@ -3916,11 +3925,11 @@ function chartsHtml(){
   curList = list.map(t => t.id);
   const ac = {}; rows.forEach(r => { const o = ownerOf(byId(r.id)); ac[o] = (ac[o] || 0) + r.cnt; });
   const arts = Object.entries(ac).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, c]) => ({ u: users.find(x => x.id === id), c })).filter(x => x.u && (!x.u.blocked || isStaff(me)));
-  const tabs = [[7, 'Неделя'], [30, 'Месяц'], [0, 'Всё время']];
+  const tabs = [[1, 'День'], [7, 'Неделя'], [30, 'Месяц'], [0, 'Всё время']];
   return `<h1 style="padding:14px 0 6px">Чарты</h1>
-    <p class="muted" style="margin:0 0 12px;font-size:14px">Самое слушаемое на A1bekovMusic. Прослушивание засчитывается после 30 секунд.</p>
+    <p class="muted" style="margin:0 0 12px;font-size:14px">Самое слушаемое на A1bekovMusic.</p>
     <div class="pchips">${tabs.map(([v, l]) => `<button data-ctab="${v}" class="${d === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
-    + (!S3.has.plays ? `<div class="drop"><p>Чарты появятся, когда слушатели включат первые треки. Послушайте несколько песен до конца: прослушивание засчитывается после 30 секунд, и здесь сразу появится топ недели.</p></div>`
+    + (!S3.has.plays ? `<div class="drop"><p>Чарты появятся, когда слушатели включат первые треки. Послушайте несколько песен, и здесь сразу появятся топ дня и топ недели.</p></div>`
       : list.length ? `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button></div>` + rowsHtml(list, { cnt })
         + (arts.length ? `<h2>Топ исполнителей</h2>` + arts.map(x => `<div class="ucard" data-user="${x.u.id}" style="cursor:pointer;align-items:center">${avHtml(x.u)}<div class="grow"><b>${esc(x.u.name)}</b> <span class="muted">@${esc(x.u.login)}</span><div class="muted" style="font-size:12px;margin-top:2px">${fmtN(x.c)} ${x.c < 1000 ? plN(x.c, ['прослушивание', 'прослушивания', 'прослушиваний']) : 'прослушиваний'}</div></div></div>`).join('') : '')
         : `<div class="drop"><p>За этот период ещё нет прослушиваний</p></div>`);
@@ -4057,15 +4066,20 @@ userViewHtml = function(id){
   let h = _uv4(id); const u = users.find(x => x.id === id); if (!u) return h;
   const pt = u.pinned && byId(u.pinned), pin = pt && ownerOf(pt) === id ? pt : null, bg = (BG4[u.bg | 0] || [''])[0];
   if (bg) h = h.replace('<div class="uprof">', `<div class="uprof" style="background:${bg};border-radius:20px;padding:16px">`);
-  const ex = (u.about ? `<p style="margin:10px 0;white-space:pre-wrap;word-break:break-word">${esc(u.about)}</p>` : '') + badgesHtml4(u) + (pin ? '<h2>Закреплённый трек</h2>' + rowsHtml([pin]) : '');
-  return h.replace('<h2>Загруженные треки</h2>', ex + '<h2>Загруженные треки</h2>');
+  const top = (u.about ? `<p style="margin:12px 0 0;white-space:pre-wrap;word-break:break-word">${esc(u.about)}</p>` : '') + badgesHtml4(u)
+    + (pin ? `<div class="trk2 one"><div class="muted" style="font-size:13px;font-weight:700;margin:8px 0 2px">📌 Закреплённый трек</div>${rowsHtml([pin])}</div>` : '');
+  const k = h.indexOf('class="uprof"'), a = h.indexOf('<div class="actions"', k);
+  if (top) h = a > 0 ? h.slice(0, a) + top + h.slice(a) : h.replace('<h2>Загруженные треки</h2>', top + '<h2>Загруженные треки</h2>');
+  return h.replace('<h2>Загруженные треки</h2>', '<h2>Загруженные треки</h2><div class="trk2">') + '</div>';
 };
 
 const _ph4 = profileHtml;
 profileHtml = function(){
   const own = tracks.filter(t => ownerOf(t) === me.id), opt = (t, sel) => `<option value="${t.id}"${sel ? ' selected' : ''}>${esc(t.title)}</option>`;
   const sch = own.filter(t => t.publishAt > Date.now());
-  return _ph4() + `<div class="setcard" id="s4card"><h3>Профиль, значки и статистика</h3>
+  const srt = [...own].sort((a, b) => b.added - a.added); curList = srt.map(t => t.id);
+  const trs = own.length ? `<h2>Загруженные треки · ${own.length}</h2><div class="trk2">${rowsHtml(srt)}</div>` : '';
+  return _ph4() + trs + `<div class="setcard" id="s4card"><h3>Профиль, значки и статистика</h3>
     <label class="muted" style="font-size:13px">О себе</label><textarea id="s4about" maxlength="300" rows="3" style="${S4I}" placeholder="Расскажите о себе, добавьте ссылки">${esc(me.about || '')}</textarea>
     ${own.length ? `<label class="muted" style="font-size:13px">Закреплённый трек</label><select id="s4pin" style="${S4I}"><option value="">Не закреплять</option>${own.map(t => opt(t, t.id === me.pinned)).join('')}</select>` : ''}
     <label class="muted" style="font-size:13px">Фон профиля</label><select id="s4bg" style="${S4I}">${BG4.map((x, i) => `<option value="${i}"${(me.bg | 0) === i ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>
