@@ -754,7 +754,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 .row .icon-btn{position:relative;z-index:1;touch-action:manipulation}
 /* рамки аватарки */
 .avatar[class*="fr-"]{position:relative;overflow:visible}
-.avatar[class*="fr-"]::before{content:'';position:absolute;inset:-30% -15%;background:center/100% 100% no-repeat;pointer-events:none;z-index:3}
+.avatar[class*="fr-"]::before{content:'';position:absolute;inset:-30% -15%;background-position:center;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none;z-index:3}
 @keyframes frSpin{to{transform:rotate(360deg)}}@keyframes frPulse{50%{opacity:.55}}
 .fr-rainbow::before{animation:frSpin 9s linear infinite}.fr-neon::before{animation:frPulse 1.8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.fr-rainbow::before,.fr-neon::before{animation:none}}
