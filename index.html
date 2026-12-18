@@ -4281,10 +4281,8 @@ function profMenu(){
 }
 function topMore(){
   const av = $('#topAvatar'); if (!av || $('#topMore')) return;
-  const w = document.createElement('span'); w.style.cssText = 'position:relative;flex:none;display:inline-flex';
-  av.replaceWith(w); w.appendChild(av);
-  w.insertAdjacentHTML('beforeend', `<button id="topMore" title="Ещё" style="position:absolute;top:-5px;right:-5px;z-index:6;width:20px;height:20px;padding:0;border-radius:50%;background:rgba(20,20,30,.85);color:#fff;border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;cursor:pointer">${ic('more')}</button>`);
-  const bt = $('#topMore'); bt.querySelector('svg').style.cssText = 'width:13px;height:13px'; bt.onclick = e => { e.stopPropagation(); profMenu(); };
+  av.insertAdjacentHTML('afterend', `<button class="icon-btn" id="topMore" title="Меню профиля" aria-label="Меню профиля">${ic('more')}</button>`);
+  $('#topMore').onclick = e => { e.stopPropagation(); profMenu(); };
 }
 const _r6 = render; render = function(){ const r = _r6.apply(this, arguments); topMore(); return r; };
 topMore();
