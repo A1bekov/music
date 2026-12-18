@@ -1073,7 +1073,7 @@ function render(){
     const total = list.reduce((s, t) => s + (t.duration || 0), 0);
     html = `<div class="hero">${cov}<div class="meta"><small>${sub}</small><h1>${esc(name)}</h1><div class="muted">${esc(profile.name)} • ${list.length} ${plural(list.length)}${total ? ', ' + Math.round(total/60) + ' мин' : ''}</div></div></div>
       <div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>
-      ${view === 'pl' ? `<button class="btn ghost" id="plAdd">${ic('plus')} Добавить треки</button><button class="icon-btn" id="plMenu">${ic('more')}</button>` : ''}</div>`;
+      ${view === 'pl' ? `<button class="btn ghost" id="plAdd">${ic('plus')} Добавить треки</button>${canUpload() ? `<button class="btn" id="plPub">${ic('up')} Опубликовать для всех</button>` : ''}<button class="icon-btn" id="plMenu">${ic('more')}</button>` : ''}</div>`;
     html += list.length ? rowsHtml(list) : `<div class="drop" style="margin-top:20px"><p>${view === 'liked' ? 'Нажмите на сердечко у трека, чтобы он появился здесь' : 'В плейлисте пока пусто'}</p></div>`;
   }
 
@@ -1175,6 +1175,17 @@ function albumSheet(id){
     x ? render() : go('album', a.id);
   };
 }
+function publishPlaylist(){
+  const p = playlists.find(x => x.id === viewArg); if (!p || !canUpload()) return;
+  if (p.pubId && findAlbum(p.pubId)) return toast('Этот плейлист уже опубликован'), go('album', p.pubId);
+  const all = p.ids.map(byId).filter(Boolean), own = all.filter(t => ownerOf(t) === me.id);
+  if (!own.length) return toast('В плейлисте нет ваших песен: публиковать можно только свои загруженные');
+  const skip = all.length - own.length;
+  if (!confirm(`Опубликовать «${p.name}» для всех пользователей?${skip ? ` Чужие песни (${skip}) в публичный плейлист не попадут.` : ''}`)) return;
+  const a = { id: uid(), name: p.name, cover: '', ids: own.map(t => t.id), created: Date.now() };
+  me.albums = me.albums || []; me.albums.push(a); p.pubId = a.id; savePl(); saveUsers();
+  toast('Плейлист опубликован — его видят все'); go('album', a.id);
+}
 function deleteAlbum(id){
   const x = findAlbum(id); if (!x || !canManageAlbum(x.u)) return;
   if (!confirm('Удалить плейлист? Песни останутся в библиотеке.')) return;
@@ -1201,6 +1212,7 @@ function bind(){
   on('#addMore', chooseFiles); on('#dropBtn', chooseFiles);
   on('#newPl', () => createPlaylist());
   on('#plAdd', addToCurrentPlaylist);
+  on('#plPub', publishPlaylist);
   on('#newAlb', () => albumSheet(null));
   on('#albEdit', () => albumSheet(viewArg));
   on('#albDel', () => deleteAlbum(viewArg));
