@@ -950,6 +950,17 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
   .syncbar{padding-top:6px;gap:6px;font-size:12px;max-height:38vh;overflow-y:auto}.syncbar p{font-size:12px}
 }
 </style>
+
+<style>
+/* название и обложка ровно по центру карточки плеера (повёрнутый телефон) */
+@media (orientation:landscape) and (max-height:520px){
+  .full .fcard .art{margin:0 auto}
+  .full .finfo{padding:8px 0 0 38px;text-align:center;justify-content:center;align-items:center}
+  .full .finfo>div{flex:1;min-width:0;text-align:center}
+  .full .finfo .icon-btn{flex:none;width:38px;height:38px;font-size:22px;margin-left:0}
+  .lpad{height:50%}
+}
+</style>
 </head>
 <body>
 
@@ -2355,7 +2366,9 @@ function scrollToY(b, y, dur = 800){
   const step = now => { const p = Math.min(1, (now - t0) / dur); b.scrollTop = from + (to - from) * easeLy(p); if (p < 1) scAnim = requestAnimationFrame(step); };
   scAnim = requestAnimationFrame(step);
 }
-const centerEl = el => { const b = $('#flyrics'); scrollToY(b, el.offsetTop - b.clientHeight * .38); };
+const padLy = () => { const b = $('#flyrics'); if (b) b.querySelectorAll('.lpad').forEach(p => { p.style.height = Math.round(b.clientHeight / 2) + 'px'; }); };
+const centerEl = el => { const b = $('#flyrics'); padLy(); scrollToY(b, el.offsetTop + el.offsetHeight / 2 - b.clientHeight / 2); };
+addEventListener('resize', () => { padLy(); if (typeof actIdx !== 'undefined' && actIdx >= 0){ const e = $('#flyrics').querySelectorAll('.ln')[actIdx]; if (e) $('#flyrics').scrollTop = e.offsetTop + e.offsetHeight / 2 - $('#flyrics').clientHeight / 2; } });
 
 function renderLyrics(keep){
   const t = byId(cur), box = $('#flyrics'), st = box.scrollTop, L = (t && t.lyrics) || []; actIdx = -1;
@@ -2371,6 +2384,7 @@ function renderLyrics(keep){
       : `<span class="w">${esc(w)}</span>`).join(syncOn ? '' : ' ');
     return `<div class="ln" data-i="${i}"><span class="tx">${inner}</span></div>`;
   }).join('') + '<div class="lpad"></div>';
+  padLy();
   if (keep) box.scrollTop = st;
   if (syncOn){
     const wd = pi < L.length ? wordsOf(L[pi])[pk] : null;
