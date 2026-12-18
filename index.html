@@ -938,7 +938,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
   .ftop .icon-btn{width:36px;height:36px}
   .full .fbody{display:grid;grid-template-columns:minmax(210px,38%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;padding:0 max(16px,var(--sr)) 8px max(16px,var(--sl))}
   .full .fcard{order:0;display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;overflow-y:auto;border:1px solid rgba(255,255,255,.28);border-radius:22px;padding:10px 14px 8px;margin:0;width:auto}
-  .full .fcard .art{width:min(37vh,170px);height:min(37vh,170px);aspect-ratio:1;margin:0 auto;border-radius:16px;font-size:44px;flex:none}
+  .full .fcard .art{width:min(46vh,190px);height:min(46vh,190px);aspect-ratio:1;margin:0 auto;border-radius:16px;font-size:44px;flex:none}
   .full .finfo{padding:8px 0 0}.full .finfo h3{font-size:17px}.full .t-art{font-size:13px}
   .full .fcard .ctrl{padding:6px 0 0;gap:6px;margin-top:auto}
   .full .fcard .icon-btn{width:38px;height:38px;font-size:20px}
@@ -2366,9 +2366,10 @@ function scrollToY(b, y, dur = 800){
   const step = now => { const p = Math.min(1, (now - t0) / dur); b.scrollTop = from + (to - from) * easeLy(p); if (p < 1) scAnim = requestAnimationFrame(step); };
   scAnim = requestAnimationFrame(step);
 }
-const padLy = () => { const b = $('#flyrics'); if (b) b.querySelectorAll('.lpad').forEach(p => { p.style.height = Math.round(b.clientHeight / 2) + 'px'; }); };
-const centerEl = el => { const b = $('#flyrics'); padLy(); scrollToY(b, el.offsetTop + el.offsetHeight / 2 - b.clientHeight / 2); };
-addEventListener('resize', () => { padLy(); if (typeof actIdx !== 'undefined' && actIdx >= 0){ const e = $('#flyrics').querySelectorAll('.ln')[actIdx]; if (e) $('#flyrics').scrollTop = e.offsetTop + e.offsetHeight / 2 - $('#flyrics').clientHeight / 2; } });
+const lyF = () => matchMedia('(orientation:landscape) and (max-height:520px)').matches ? .4 : .5;
+const padLy = () => { const b = $('#flyrics'); if (!b) return; const f = lyF(), p = b.querySelectorAll('.lpad'); if (p[0]) p[0].style.height = Math.round(b.clientHeight * f) + 'px'; if (p[1]) p[1].style.height = Math.round(b.clientHeight * (1 - f)) + 'px'; };
+const centerEl = el => { const b = $('#flyrics'); padLy(); scrollToY(b, el.offsetTop + el.offsetHeight / 2 - b.clientHeight * lyF()); };
+addEventListener('resize', () => { padLy(); if (typeof actIdx !== 'undefined' && actIdx >= 0){ const e = $('#flyrics').querySelectorAll('.ln')[actIdx]; if (e) $('#flyrics').scrollTop = e.offsetTop + e.offsetHeight / 2 - $('#flyrics').clientHeight * lyF(); } });
 
 function renderLyrics(keep){
   const t = byId(cur), box = $('#flyrics'), st = box.scrollTop, L = (t && t.lyrics) || []; actIdx = -1;
