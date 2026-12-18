@@ -4064,7 +4064,7 @@ const badgesHtml4 = u => { const b = badges4(u); return b.length ? `<div style="
 const _uv4 = userViewHtml;
 userViewHtml = function(id){
   let h = _uv4(id); const u = users.find(x => x.id === id); if (!u) return h;
-  const pt = u.pinned && byId(u.pinned), pin = pt && ownerOf(pt) === id ? pt : null, bg = (BG4[u.bg | 0] || [''])[0];
+  const pt = u.pinned && byId(u.pinned), pin = pt && ownerOf(pt) === id ? pt : null, bg = u.banner ? '' : (BG4[u.bg | 0] || [''])[0];
   if (bg) h = h.replace('<div class="uprof">', `<div class="uprof" style="background:${bg};border-radius:20px;padding:16px">`);
   const top = (u.about ? `<p style="margin:12px 0 0;white-space:pre-wrap;word-break:break-word">${esc(u.about)}</p>` : '') + badgesHtml4(u)
     + (pin ? `<div class="trk2 one"><div class="muted" style="font-size:13px;font-weight:700;margin:8px 0 2px">📌 Закреплённый трек</div>${rowsHtml([pin])}</div>` : '');
@@ -4082,7 +4082,7 @@ profileHtml = function(){
   return _ph4() + trs + `<div class="setcard" id="s4card"><h3>Профиль, значки и статистика</h3>
     <label class="muted" style="font-size:13px">О себе</label><textarea id="s4about" maxlength="300" rows="3" style="${S4I}" placeholder="Расскажите о себе, добавьте ссылки">${esc(me.about || '')}</textarea>
     ${own.length ? `<label class="muted" style="font-size:13px">Закреплённый трек</label><select id="s4pin" style="${S4I}"><option value="">Не закреплять</option>${own.map(t => opt(t, t.id === me.pinned)).join('')}</select>` : ''}
-    <label class="muted" style="font-size:13px">Фон профиля</label><select id="s4bg" style="${S4I}">${BG4.map((x, i) => `<option value="${i}"${(me.bg | 0) === i ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>
+    <label class="muted" style="font-size:13px">Фон профиля</label>${me.banner ? `<select id="s4bg" disabled style="${S4I};opacity:.5"><option>Недоступно</option></select><p class="muted" style="font-size:12px;margin:-4px 0 10px">У вас установлен баннер. Чтобы выбрать фон, сначала удалите баннер.</p>` : `<select id="s4bg" style="${S4I}">${BG4.map((x, i) => `<option value="${i}"${(me.bg | 0) === i ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>`}
     <div class="actions"><button class="btn" id="s4save">Сохранить</button><button class="btn ghost" id="s4year">🎄 Итоги года</button>${isTeam(me) ? '<button class="btn ghost" id="s4log">Журнал действий</button>' : ''}</div>
     ${badgesHtml4(me)}
     ${own.length ? `<h3>Отложенная публикация</h3><select id="s4tr" style="${S4I}">${own.map(t => opt(t)).join('')}</select><input id="s4dt" type="datetime-local" style="${S4I}">
@@ -4093,7 +4093,7 @@ profileHtml = function(){
 const _bp4 = bindProfile;
 bindProfile = function(){
   _bp4(); const g = id => document.getElementById(id);
-  if (g('s4save')) g('s4save').onclick = () => { me.about = g('s4about').value.trim().slice(0, 300) || undefined; me.pinned = (g('s4pin') && g('s4pin').value) || undefined; me.bg = +g('s4bg').value || 0; saveUsers(); toast('Сохранено'); render(); };
+  if (g('s4save')) g('s4save').onclick = () => { me.about = g('s4about').value.trim().slice(0, 300) || undefined; me.pinned = (g('s4pin') && g('s4pin').value) || undefined; me.bg = me.banner ? 0 : (+g('s4bg').value || 0); saveUsers(); toast('Сохранено'); render(); };
   if (g('s4year')) g('s4year').onclick = s4Year;
   if (g('s4log')) g('s4log').onclick = s4Log;
   if (g('s4sch')) g('s4sch').onclick = () => s4Sched(true);
