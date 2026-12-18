@@ -254,6 +254,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .flyrics:not(.sync):not(.plain) .ln.done{opacity:.4;transform:scale(.93)}
 .flyrics:not(.sync):not(.plain) .ln.act{opacity:1;filter:none;transform:none}
 .flyrics:not(.sync):not(.plain) .ln:not(.act):hover{opacity:.7;filter:none}
+.flyrics.outro .ln{opacity:0!important;filter:blur(8px)!important;transform:translateY(-110px) scale(.94)!important;pointer-events:none;transition:opacity .9s ease var(--od,0ms),filter .9s ease var(--od,0ms),transform 1.3s cubic-bezier(.45,0,.2,1) var(--od,0ms)!important}
 .hidew:not(.plain):not(.sync) .ln:not(.done):not(.act){opacity:0!important;pointer-events:none}
 .plain .ln{opacity:.85}
 .sync .ln{transform:none}
@@ -1898,6 +1899,17 @@ function tick(){
       lns.forEach((el, k) => { el.classList.toggle('done', k < i); el.classList.toggle('act', k === i); });
       const target = i >= 0 ? lns[i] : null;
       if (Date.now() > userScroll) target ? centerEl(target) : scrollToY($('#flyrics'), 0);
+    }
+    /* финал: после последней строки текст плавно улетает вверх и исчезает */
+    const last = L.length - 1, lt = L[last] && L[last].t;
+    if (lt != null){
+      const dur = audio.duration, est = lt + 1.2 + wordsOf(L[last]).length * .45;
+      const endT = isFinite(dur) && dur > lt ? Math.min(est, dur - .05) : est;
+      const fl = $('#flyrics'), out = i === last && (ct >= endT || audio.ended);
+      if (out !== fl.classList.contains('outro')){
+        if (out) fl.querySelectorAll('.ln').forEach((el, k) => el.style.setProperty('--od', Math.min(600, Math.max(0, last - k) * 70) + 'ms'));
+        fl.classList.toggle('outro', out);
+      }
     }
   }
   raf = requestAnimationFrame(tick);
