@@ -4155,9 +4155,6 @@ profileHtml = function(){
   const mark = (el, k) => { el.dataset.sec = k; if (!vis(k)) el.classList.add('psec-off'); };
   [...root.children].forEach(el => {
     if (el.classList.contains('prof')){
-      const av = el.querySelector('#profAvatar');
-      if (av){ const w = document.createElement('div'); w.style.cssText = 'position:relative;flex:none;display:flex'; av.replaceWith(w); w.appendChild(av);
-        w.insertAdjacentHTML('beforeend', `<button class="icon-btn" id="profMore" title="Ещё" style="position:absolute;top:-4px;right:-4px;z-index:5;width:32px;height:32px;min-width:0;padding:0;border-radius:50%;background:rgba(20,20,30,.7);color:#fff;display:grid;place-items:center">${ic('more')}</button>`); }
       const tl = (PTABS.find(x => x[0] === profTab) || [])[1];
       el.insertAdjacentHTML('afterend', `<div class="actions psec-sub${profTab === 'main' ? ' psec-off' : ''}" data-sec="sub" style="align-items:center"><button class="btn ghost" id="profBack">‹ Назад</button><h2 style="margin:0">${esc(tl || '')}</h2></div>`);
     } else if (el.classList.contains('stats')){ mark(el, 'main'); el.insertAdjacentHTML('afterend', `<div data-sec="main"${vis('main') ? '' : ' class="psec-off"'}>${badgesHtml4(me)}</div>`); }
@@ -4276,6 +4273,21 @@ function storageInfo(run){
     <div class="row-btns"><button class="btn ghost" id="stNo">Отмена</button><button class="btn" id="stGo">Перенести картинки</button></div>`);
   $('#stNo').onclick = closeSheet; $('#stGo').onclick = () => { closeSheet(); run(); };
 }
+
+/* ---------- кнопка ⋯ у верхней аватарки (рядом с «Загрузить») ---------- */
+function profMenu(){
+  if (!me) return;
+  menu('Профиль', PTABS.filter(x => !(x[0] === 'support' && isTeam(me))).map(([k, label, icon]) => ({ label, icon, fn: () => { go('profile'); profTab = k; render(); $('#main').scrollTop = 0; } })));
+}
+function topMore(){
+  const av = $('#topAvatar'); if (!av || $('#topMore')) return;
+  const w = document.createElement('span'); w.style.cssText = 'position:relative;flex:none;display:inline-flex';
+  av.replaceWith(w); w.appendChild(av);
+  w.insertAdjacentHTML('beforeend', `<button id="topMore" title="Ещё" style="position:absolute;top:-5px;right:-5px;z-index:6;width:20px;height:20px;padding:0;border-radius:50%;background:rgba(20,20,30,.85);color:#fff;border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;cursor:pointer">${ic('more')}</button>`);
+  const bt = $('#topMore'); bt.querySelector('svg').style.cssText = 'width:13px;height:13px'; bt.onclick = e => { e.stopPropagation(); profMenu(); };
+}
+const _r6 = render; render = function(){ const r = _r6.apply(this, arguments); topMore(); return r; };
+topMore();
 </script>
 </body>
 </html>
