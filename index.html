@@ -720,6 +720,18 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
   :root .bottomnav.drag button.hot{color:transparent}
   :root .bottomnav.drag button.hot svg{opacity:0}
 }
+
+/* ===== v11: модерация, роль «Модератор», закрытие сайта ===== */
+.role.moderator{background:rgba(52,211,153,.16);color:#10b981;border-color:#34d399}
+.lockscr{position:fixed;inset:0;z-index:150;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+.lockscr.open{display:flex}
+.lockbox{max-width:420px}
+.lockbox>svg{width:54px;height:54px;margin-bottom:12px;opacity:.85}
+.lockbox h1{margin:0 0 10px}
+.lockbox p{color:var(--muted);line-height:1.5;margin:0 0 20px;white-space:pre-wrap}
+.subrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:8px}
+.chips-a{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips-a .abtn{display:inline-flex;align-items:center;gap:6px}
 </style>
 </head>
 <body>
@@ -850,6 +862,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 <div class="overlay" id="policyOv" style="z-index:300"><div class="sheet policy" id="policyBox"></div></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div class="lockscr" id="lockScr"><div class="lockbox"><svg><use href="#i-shield"/></svg><h1>Сайт временно закрыт</h1><p id="lockMsg"></p><button class="btn ghost" id="lockOut">Выйти из аккаунта</button></div></div>
 <input type="file" id="fileAudio" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" multiple hidden>
 <input type="file" id="fileImg" accept="image/*" hidden>
 <audio id="audio" preload="metadata"></audio>
@@ -870,17 +883,18 @@ const fmt = s => { if (!isFinite(s)) return '0:00'; s = Math.floor(s); return Ma
 const SB_URL = 'https://lzfeabmyfcvcqavdaexq.supabase.co', SB_KEY = 'sb_publishable_lwEUBPSJlt3ECCDo_DYrqw_yA1ccoHL';
 const SB = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 const MAIL = l => 'u' + hex(sha256(te.encode('a1m:' + l.toLowerCase()))).slice(0, 40) + '@a1bekovmusic.app';
-const dbPut = async t => {
-  if (t.blob){
-    const ext = ((t.blob.name || 'a.mp3').split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3';
-    const p = `${t.owner}/${t.id}.${ext}`;
-    const u = await SB.storage.from('audio').upload(p, t.blob, { upsert: true, contentType: t.blob.type || 'audio/mpeg' });
-    if (u.error){ toast('Ошибка загрузки: ' + u.error.message); throw u.error; }
-    t.path = p; t.url = SB.storage.from('audio').getPublicUrl(p).data.publicUrl; delete t.blob;
-  }
+const putAudio = async t => {
+  const ext = ((t.blob.name || 'a.mp3').split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3';
+  const p = `${t.owner}/${t.id}.${ext}`;
+  const u = await SB.storage.from('audio').upload(p, t.blob, { upsert: true, contentType: t.blob.type || 'audio/mpeg' });
+  if (u.error){ toast('Ошибка загрузки: ' + u.error.message); throw u.error; }
+  t.path = p; t.url = SB.storage.from('audio').getPublicUrl(p).data.publicUrl; delete t.blob;
+};
+const dbPut = async (t, silent) => {
+  if (t.blob) await putAudio(t);
   const r = await SB.from('a1_tracks').upsert({ id: t.id, title: t.title, artist: t.artist, owner: t.owner, audio_url: t.url, audio_path: t.path || null,
     cover: t.cover || '', duration: t.duration || 0, lyrics: t.lyrics || null, added: t.added || Date.now() });
-  if (r.error){ toast('Ошибка сохранения: ' + r.error.message); throw r.error; }
+  if (r.error){ if (!silent) toast('Ошибка сохранения: ' + r.error.message); throw r.error; }
 };
 const dbDel = async id => {
   const t = tracks.find(x => x.id === id);
@@ -951,24 +965,39 @@ function findDup(title, artist, dur, list, skipId){
   const nt = normT(title), na = normT(artist);
   return list.find(x => x.id !== skipId && normT(x.title) === nt && (normT(x.artist) === na || (dur && x.duration && Math.abs(x.duration - dur) <= 1.5)));
 }
+const strictDup = (title, artist, list) => { const nt = normT(title), na = normT(artist); return list.find(x => normT(x.title) === nt && normT(x.artist) === na); };
 async function addFiles(files){
-  if (!canUpload()) return toast('Загрузка доступна только Исполнителям, администраторам и Команде');
+  if (!canUpload()) return toast('Загрузка доступна только Исполнителям, администраторам, модераторам и Команде');
   const list = [...files].filter(f => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name));
   if (!list.length) return toast('Выберите аудиофайлы');
   toast('Загрузка…');
-  const fresh = await SB.from('a1_tracks').select('id,title,artist,duration'), known = fresh.error ? tracks.slice() : fresh.data;
-  const skipped = []; let added = 0;
+  const fresh = await SB.from('a1_tracks').select('id,title,artist,duration,owner'), known = fresh.error ? tracks.slice() : fresh.data;
+  let pub = 0, sent = 0; const dups = [];
   for (const f of list){
     const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
     let artist = 'Неизвестный исполнитель', title = base;
     const m = base.split(/\s[-–—]\s/);
     if (m.length >= 2){ artist = m[0].trim(); title = m.slice(1).join(' - ').trim(); }
     const dur = await getDuration(f);
-    if (findDup(title, artist, dur, known)){ skipped.push(title); continue; }
+    const dup = strictDup(title, artist, known);
     const t = { id: uid(), title, artist, blob: f, cover: '', duration: dur, added: Date.now(), owner: me.id };
-    await dbPut(t); tracks.push(t); known.push({ id: t.id, title, artist, duration: dur }); added++;
+    try {
+      if (!dup && isMod(me)){            // модераторы и Команда публикуют сразу
+        await dbPut(t); tracks.push(t); known.push({ id: t.id, title, artist, duration: dur, owner: me.id }); pub++; continue;
+      }
+      await putAudio(t);                 // остальные — в очередь модерации (совпадение названия и автора — тоже, с пометкой)
+      submissions.push({ id: t.id, userId: me.id, login: me.login, name: me.name, title, artist, url: t.url, path: t.path, duration: dur,
+        created: Date.now(), status: 'pending', dup: dup ? { id: dup.id, title: dup.title, artist: dup.artist, owner: dup.owner || null } : null });
+      sent++; if (dup) dups.push(title);
+    } catch (e) {}
   }
-  toast(skipped.length ? `Трек уже существует: ${skipped.map(x => '«' + x + '»').join(', ')}${added ? '. Добавлено: ' + added : ''}` : `Добавлено треков: ${added}`);
+  if (sent) await saveSubs();
+  const parts = [];
+  if (dups.length) parts.push(`Трек уже есть в библиотеке: ${dups.map(x => '«' + x + '»').join(', ')}. Опубликовать его нельзя — запрос с данными об авторе отправлен модераторам`);
+  const normal = sent - dups.length;
+  if (normal > 0) parts.push(`Отправлено на модерацию: ${normal}`);
+  if (pub) parts.push(`Опубликовано: ${pub}`);
+  toast(parts.join('. ') || 'Ничего не добавлено');
   render();
 }
 function chooseFiles(){ if (!canUpload()) return toast('Загрузка недоступна для вашего аккаунта'); const f = $('#fileAudio'); f.value = ''; f.onchange = () => addFiles(f.files); f.click(); }
@@ -1015,7 +1044,8 @@ function greeting(){ const h = new Date().getHours(); return h < 5 ? 'Добро
 
 function render(){
   if (!me) return;
-  if (view === 'admin' && !isStaff(me)) view = 'home';
+  if (siteGate()) return;
+  if (view === 'admin' && !isPanel(me)) view = 'home';
   if (me.blocked){ logout(); return; }
   applyRole(); setNav(); renderSide(); renderAvatar($('#topAvatar')); document.body.classList.toggle('adm-mode', view === 'admin');
   const c = $('#content'); let html = '';
@@ -1024,7 +1054,8 @@ function render(){
   if (view === 'home'){
     curList = sorted.map(t => t.id);
     html = `<h1 style="padding-top:14px">${greeting()}, ${esc(profile.name)}</h1>
-      <p class="muted" style="margin-top:6px">${tracks.length ? `В библиотеке ${tracks.length} ${plural(tracks.length)}` : (canUpload() ? 'Загрузите свои первые треки' : 'В библиотеке пока нет музыки')}</p>`;
+      ${tracks.length ? '' : `<p class="muted" style="margin-top:6px">${canUpload() ? 'Загрузите свои первые треки' : 'В библиотеке пока нет музыки'}</p>`}`;
+    html += maintNote() + mySubsHtml();
     if (!tracks.length) html += dropZone();
     else {
       const liked = tracks.filter(t => isLiked(t));
@@ -1825,9 +1856,11 @@ function kdf(secret,salt){
 
 const LS_U = 'a1_users', LS_R = 'a1_requests', LS_S = 'a1_session', LS_F = 'a1_fail', LS_T = 'a1_tickets', LS_REM = 'a1_remember';
 const ADMIN_ID = 'u_admin', POLICY_V = 1;
-const ROLE = { team: 'Команда', admin: 'Администратор', uploader: 'Исполнитель', user: 'Слушатель' };
+const ROLE = { team: 'Команда', admin: 'Администратор', moderator: 'Модератор', uploader: 'Исполнитель', user: 'Слушатель' };
 const SEED = {};
-let users = [], requests = [], tickets = [], me = null;
+let users = [], requests = [], tickets = [], submissions = [], me = null;
+const SITE0 = () => ({ on: false, msg: '', allow: [] });
+let site = SITE0();
 
 const loadJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
 function saveUsers(){ try { localStorage.setItem(LS_U, JSON.stringify(users)); } catch (e) { toast('Не удалось сохранить данные (нет места в браузере)'); } }
@@ -1839,12 +1872,16 @@ const ownerOf = t => t.owner || ADMIN_ID;
 const isLiked = t => !!(me && me.likes && me.likes.includes(t.id));
 const isTeam = u => !!u && u.role === 'team';
 const isStaff = u => !!u && (u.role === 'admin' || u.role === 'team');
-function canUpload(){ return !!me && (isStaff(me) || me.role === 'uploader'); }
+const isMod = u => !!u && (u.role === 'moderator' || u.role === 'team');      // модерация треков: только Модератор и Команда
+const isPanel = u => !!u && (u.role === 'admin' || u.role === 'team' || u.role === 'moderator');
+function canUpload(){ return !!me && (isStaff(me) || me.role === 'moderator' || me.role === 'uploader'); }
+const pendingSubs = () => submissions.filter(x => x.status === 'pending');
+const pendingSubsCount = () => pendingSubs().length;
 function canEdit(t){ return !!me && !!t && (isTeam(me) || (canUpload() && ownerOf(t) === me.id)); }
 const pendingCount = () => requests.filter(r => r.status === 'pending').length;
 const openTix = () => tickets.filter(t => t.status === 'new').length;
 function applyRole(){
-  const st = isStaff(me), n = st ? pendingCount() + (isTeam(me) ? openTix() : 0) : 0;
+  const st = isPanel(me), n = (isStaff(me) ? pendingCount() : 0) + (isTeam(me) ? openTix() : 0) + (isMod(me) ? pendingSubsCount() : 0);
   $('#uploadTop').hidden = !canUpload();
   $('#navAdmin').hidden = $('#bnAdmin').hidden = !st;
   $('#navAdmin').classList.add('adm'); $('#bnAdmin').classList.add('adm');
@@ -1852,9 +1889,9 @@ function applyRole(){
   document.body.classList.toggle('role-team', isTeam(me));
   document.body.classList.toggle('role-admin', !!me && me.role === 'admin');
   $('#admBadge').textContent = n; $('#admBadge').hidden = !n;
-  const nm = isTeam(me) ? 'Панель команды' : 'Админ-панель';
+  const nm = isTeam(me) ? 'Панель команды' : me && me.role === 'moderator' ? 'Модерация' : 'Админ-панель';
   const tn = $('#navAdmin').childNodes; for (const x of tn) if (x.nodeType === 3 && x.textContent.trim()) x.textContent = nm;
-  $('#bnAdmLbl').textContent = (isTeam(me) ? 'Команда' : 'Админ') + (n ? ` (${n})` : '');
+  $('#bnAdmLbl').textContent = (isTeam(me) ? 'Команда' : me && me.role === 'moderator' ? 'Модер.' : 'Админ') + (n ? ` (${n})` : '');
   if (window.bnRefresh) setTimeout(window.bnRefresh, 0);
 }
 
@@ -1940,12 +1977,16 @@ function enterApp(u, opts){
   if (mine.length){ const r = mine[mine.length - 1]; toast(r.status === 'approved' ? 'Ваша заявка одобрена — вам выдана роль «Исполнитель»' : 'Ваша заявка отклонена администратором'); mine.forEach(x => x.seen = true); saveReqs(); }
   const tr = tickets.filter(t => t.userId === me.id && t.status !== 'new' && !t.seen);
   if (tr.length){ toast('Команда ответила на вашу заявку'); tr.forEach(x => x.seen = true); saveTix(); }
+  const ms = submissions.filter(x => x.userId === me.id && x.status !== 'pending' && !x.seen);
+  if (ms.length){ const r = ms[ms.length - 1]; toast(r.status === 'approved' ? `Трек «${r.title}» одобрен модератором` : `Трек «${r.title}» отклонён модератором${r.reason ? ': ' + r.reason : ''}`); ms.forEach(x => x.seen = true); saveSubs(); }
+  else if (isMod(me) && pendingSubsCount()) toast(`Треков на модерации: ${pendingSubsCount()}`);
+  setTimeout(finalizeSubs, 1200);
   if (opts.fresh) setTimeout(() => askRemember(u, opts.pw, opts.login), 500);
 }
 function logout(){
   SB && SB.auth.signOut(); stop(); $('#full').classList.remove('open'); closeSheet();
   setSession(null); me = null; profile = { name: '', avatar: '' }; playlists = [];
-  document.body.classList.remove('adm-mode', 'role-team', 'role-admin'); applyTheme(null);
+  document.body.classList.remove('adm-mode', 'role-team', 'role-admin'); applyTheme(null); $('#lockScr').classList.remove('open');
   try { navigator.credentials && navigator.credentials.preventSilentAccess && navigator.credentials.preventSilentAccess(); } catch (e) {}
   renderAuth('login');
 }
@@ -2289,12 +2330,14 @@ function roleOptions(u){
   if (T){
     if (u.role === 'user' || u.role === 'uploader') o.push({ role: 'admin', label: 'Назначить администратором', icon: 'shield' });
     if (u.role === 'admin') o.push({ role: 'user', label: 'Снять роль администратора', icon: 'x' });
+    if (u.role !== 'team' && u.role !== 'moderator') o.push({ role: 'moderator', label: 'Назначить модератором', icon: 'shield' });
+    if (u.role === 'moderator') o.push({ role: 'user', label: 'Снять роль модератора', icon: 'x' });
     if (u.role !== 'team') o.push({ role: 'team', label: 'Выдать роль «Команда»', icon: 'shield' });
     if (u.role === 'team' && me.main) o.push({ role: 'user', label: 'Снять роль «Команда»', icon: 'x' });
   }
   return o;
 }
-const canBlock = u => isStaff(me) && !!u && u.id !== me.id && !u.main && u.role !== 'team' && (u.role !== 'admin' || isTeam(me));
+const canBlock = u => isStaff(me) && !!u && u.id !== me.id && !u.main && u.role !== 'team' && (u.role !== 'admin' || isTeam(me)) && (u.role !== 'moderator' || isTeam(me));
 function setRole(u, role){
   const opt = roleOptions(u).find(o => o.role === role);
   if (!opt) return toast('Недостаточно прав для этого действия');
@@ -2318,6 +2361,94 @@ function blockFlow(u){
   $('#bYes').onclick = () => { logEv(u.id, 'block', { reason: $('#blkWhy').value.trim().slice(0, 200) }); u.blocked = { at: Date.now(), by: me.login, reason: $('#blkWhy').value.trim().slice(0, 200) }; saveUsers(); closeSheet(); render(); toast('Аккаунт заблокирован'); };
 }
 function unblockUser(u){ if (!canBlock(u)) return; logEv(u.id, 'unblock'); delete u.blocked; saveUsers(); render(); toast('Аккаунт разблокирован'); }
+
+
+/* ---------- модерация треков ---------- */
+async function finalizeSubs(){            // автор докладывает в базу уже одобренный трек, если модератор не смог сам
+  if (!me) return; let ch = false;
+  for (const x of submissions){
+    if (x.userId !== me.id || x.status !== 'approved' || x.published) continue;
+    if (tracks.some(t => t.id === x.id)){ x.published = true; ch = true; continue; }
+    try { const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: '', duration: x.duration || 0, added: Date.now() };
+      await dbPut(t, true); tracks.push(t); x.published = true; ch = true; } catch (e) {}
+  }
+  if (ch){ await saveSubs(); render(); }
+}
+async function approveSub(id){
+  const x = submissions.find(v => v.id === id); if (!x || x.status !== 'pending' || !isMod(me)) return;
+  if (x.dup && !confirm(`Такой трек уже есть в библиотеке. Всё равно опубликовать «${x.title}»?`)) return;
+  x.status = 'approved'; x.by = me.login; x.decided = Date.now(); x.seen = false;
+  const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: '', duration: x.duration || 0, added: Date.now() };
+  try { await dbPut(t, true); x.published = true; if (!tracks.some(v => v.id === t.id)) tracks.push(t); toast('Трек опубликован'); }
+  catch (e) { x.published = false; toast('Одобрено: трек появится на сайте, как только автор откроет его'); }
+  await saveSubs(); render();
+}
+function rejectSub(id){
+  const x = submissions.find(v => v.id === id); if (!x || x.status !== 'pending' || !isMod(me)) return;
+  openSheet(`<h3>Отклонить «${esc(x.title)}»</h3><div class="field"><label>Причина (увидит автор, необязательно)</label><textarea id="rjWhy" maxlength="200" rows="3"></textarea></div>
+    <div class="row-btns"><button class="btn ghost" id="rjNo">Отмена</button><button class="btn danger" id="rjYes">Отклонить</button></div>`);
+  $('#rjNo').onclick = closeSheet;
+  $('#rjYes').onclick = async () => {
+    x.status = 'rejected'; x.by = me.login; x.decided = Date.now(); x.seen = false; x.reason = $('#rjWhy').value.trim().slice(0, 200);
+    closeSheet(); try { if (x.path) await SB.storage.from('audio').remove([x.path]); } catch (e) {}
+    await saveSubs(); render(); toast('Трек отклонён');
+  };
+}
+async function dropSub(id){               // автор отзывает заявку или убирает отклонённую
+  const x = submissions.find(v => v.id === id); if (!x || x.userId !== me.id) return;
+  if (x.status === 'pending' && !confirm('Отозвать заявку на публикацию?')) return;
+  if (x.status === 'pending' && x.path){ try { await SB.storage.from('audio').remove([x.path]); } catch (e) {} }
+  submissions = submissions.filter(v => v.id !== id); await saveSubs(); render();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-subx]'); if (b) dropSub(b.dataset.subx); });
+function mySubsHtml(){
+  if (!me) return '';
+  const mine = submissions.filter(x => x.userId === me.id && !(x.status === 'approved' && x.published)).sort((a, b) => b.created - a.created);
+  if (!mine.length) return '';
+  const ST = { pending: 'На модерации', approved: 'Одобрено — скоро появится на сайте', rejected: 'Отклонено' };
+  return `<h2>Мои заявки на публикацию</h2>` + mine.map(x => `<div class="setcard subrow"><div style="min-width:0"><b>${esc(x.title)}</b> <span class="muted">— ${esc(x.artist)}</span>
+    <div class="muted" style="font-size:12px;margin-top:3px">${ST[x.status]}${x.dup && x.status === 'pending' ? ' · такой трек уже есть, решает модератор' : ''}${x.reason ? ' · ' + esc(x.reason) : ''}</div></div>
+    <button class="abtn" data-subx="${x.id}">${ic('x')} ${x.status === 'pending' ? 'Отозвать' : 'Убрать'}</button></div>`).join('');
+}
+function modHtml(){
+  const pend = pendingSubs().sort((a, b) => a.created - b.created);
+  const done = submissions.filter(x => x.status !== 'pending').sort((a, b) => (b.decided || 0) - (a.decided || 0)).slice(0, 10);
+  const card = x => { const u = users.find(v => v.id === x.userId) || { name: x.name, login: x.login }; const dow = x.dup && users.find(v => v.id === x.dup.owner);
+    return `<div class="adm-row" style="grid-template-columns:auto minmax(0,1fr)">${avHtml(u)}<div style="min-width:0">
+      <b>${esc(x.title)}</b> <span class="muted">— ${esc(x.artist)}</span>
+      <div class="muted" style="font-size:12px;margin:2px 0 6px">Автор заявки: ${esc(x.name)} @${esc(x.login)} · ${dt(x.created)}${x.duration ? ' · ' + fmt(x.duration) : ''}</div>
+      ${x.dup ? `<div class="tix" style="margin:6px 0"><b>⚠ Совпадение названия и автора</b><div style="font-size:13px;margin-top:4px">В библиотеке уже есть: «${esc(x.dup.title)}» — ${esc(x.dup.artist)}${dow ? ` (загрузил @${esc(dow.login)})` : ''}.<br>Пользователь @${esc(x.login)} хочет добавить: «${esc(x.title)}» — ${esc(x.artist)}.</div></div>` : ''}
+      <audio controls preload="none" src="${esc(x.url)}" style="width:100%;margin:6px 0"></audio>
+      <div class="adm-acts" style="justify-content:flex-start"><button class="abtn solid" data-sapp="${x.id}">${ic('check')} Принять</button><button class="abtn red" data-srej="${x.id}">${ic('x')} Отклонить</button></div></div></div>`; };
+  return `<div class="adm-h">Треки на модерации</div>${pend.length ? pend.map(card).join('') : '<p class="muted">Новых заявок на публикацию нет</p>'}
+    ${done.length ? `<div class="adm-h">Недавние решения</div>${done.map(x => `<div class="kv"><span>«${esc(x.title)}» · @${esc(x.login)} · ${dt(x.decided)}</span><span>${x.status === 'approved' ? 'Принято' : 'Отклонено'} (${esc(x.by || '')})</span></div>`).join('')}` : ''}`;
+}
+
+/* ---------- закрытие сайта на время обновления (только Команда) ---------- */
+function siteGate(){
+  const el = $('#lockScr'), locked = !!me && site.on && !isTeam(me) && !(site.allow || []).includes(me.id);
+  el.classList.toggle('open', locked);
+  if (locked){ try { stop(); } catch (e) {} $('#full').classList.remove('open'); closeSheet(); $('#lockMsg').textContent = site.msg || 'Идёт обновление сайта. Загляните чуть позже.'; }
+  return locked;
+}
+$('#lockOut').onclick = () => logout();
+const maintNote = () => (site.on && me) ? `<div class="setcard"><b>Сайт сейчас закрыт для остальных пользователей.</b><p class="muted" style="margin:4px 0 0;font-size:13px">${isTeam(me) ? 'Вы видите его как Команда.' : 'Вам выдан специальный доступ.'}</p></div>` : '';
+let siteQ = '';
+function siteCandHtml(){
+  const q = siteQ.trim().toLowerCase();
+  const list = users.filter(u => !isTeam(u) && !(site.allow || []).includes(u.id) && (!q || (u.login + ' ' + u.name).toLowerCase().includes(q))).slice(0, 8);
+  return list.length ? list.map(u => `<div class="kv"><span>${esc(u.name)} @${esc(u.login)} <span class="role ${u.role}">${ROLE[u.role]}</span></span><button class="abtn solid" data-sadd="${u.id}">${ic('plus')} Дать доступ</button></div>`).join('') : '<p class="muted">Никого не найдено</p>';
+}
+function siteHtml(){
+  const al = (site.allow || []).map(id => users.find(u => u.id === id)).filter(Boolean);
+  return `<div class="adm-h">Доступ к сайту</div><div class="adm-box">
+    <p>Сейчас: <b>${site.on ? 'сайт закрыт' : 'сайт открыт для всех'}</b>. Когда сайт закрыт, внутрь не попадает никто, кроме Команды и людей из списка ниже. Удобно на время обновления.</p>
+    <div class="field"><label>Сообщение для посетителей</label><textarea id="siteMsg" maxlength="200" rows="2" placeholder="Идёт обновление сайта. Загляните чуть позже.">${esc(site.msg || '')}</textarea></div>
+    <div class="adm-acts" style="justify-content:flex-start"><button class="abtn ${site.on ? 'solid' : 'red'}" id="siteTgl">${site.on ? ic('check') + ' Открыть сайт для всех' : ic('x') + ' Закрыть сайт'}</button><button class="abtn" id="siteMsgSave">${ic('edit')} Сохранить сообщение</button></div></div>
+    <div class="adm-h">Кому разрешён вход, пока сайт закрыт</div>
+    ${al.length ? `<div class="chips-a">${al.map(u => `<button class="abtn" data-sdel="${u.id}">${esc(u.name)} @${esc(u.login)} ${ic('x')}</button>`).join('')}</div>` : '<p class="muted">Пока никому. Команда заходит всегда.</p>'}
+    <div class="adm-search"><input id="siteQ" placeholder="Найти пользователя и дать доступ" value="${esc(siteQ)}" autocomplete="off"></div><div id="siteList">${siteCandHtml()}</div>`;
+}
 
 /* ---------- админ-панель ---------- */
 let admTab = 'over', admQ = '';
@@ -2347,12 +2478,13 @@ function tixHtml(t, forTeam){
     ${forTeam && t.status !== 'closed' ? `<div class="adm-acts" style="justify-content:flex-start;margin-top:10px"><button class="abtn solid" data-tr="${t.id}">${ic('edit')} Ответить</button><button class="abtn" data-tc="${t.id}">${ic('check')} Закрыть</button></div>` : ''}</div>`;
 }
 function adminHtml(){
-  const T = isTeam(me);
+  const T = isTeam(me), M = isMod(me), MO = me.role === 'moderator';
   const pend = requests.filter(r => r.status === 'pending').sort((a, b) => a.created - b.created);
   const done = requests.filter(r => r.status !== 'pending').sort((a, b) => (b.decided || 0) - (a.decided || 0)).slice(0, 10);
   const nt = openTix();
-  const tabs = [['over', 'Обзор', 'home', 0], ['req', 'Заявки', 'up', pend.length], ['users', 'Пользователи', 'user', 0], ['tix', T ? 'Обращения' : 'Команде', 'list', T ? nt : 0]];
-  if (!tabs.some(t => t[0] === admTab)) admTab = 'over';
+  const tabs = MO ? [['mod', 'Модерация', 'up', pendingSubsCount()]] : [['over', 'Обзор', 'home', 0], ['req', 'Заявки', 'up', pend.length], ['users', 'Пользователи', 'user', 0], ['tix', T ? 'Обращения' : 'Команде', 'list', T ? nt : 0]];
+  if (T){ tabs.splice(1, 0, ['mod', 'Модерация', 'up', pendingSubsCount()]); tabs.push(['site', 'Доступ к сайту', 'shield', site.on ? 1 : 0]); }
+  if (!tabs.some(t => t[0] === admTab)) admTab = tabs[0][0];
   const reqCard = r => { const u = users.find(x => x.id === r.userId) || {};
     return `<div class="adm-row">${avHtml(u)}<div style="min-width:0"><b>${esc(u.name || r.name)}</b> <span class="muted">@${esc(r.login)}</span>
       <div class="muted" style="font-size:12px;margin:2px 0 6px">${dt(r.created)} · ${contMask(u)}</div>
@@ -2361,11 +2493,11 @@ function adminHtml(){
   let body = '';
   if (admTab === 'over'){
     const tiles = [['req', pend.length, 'заявок на роль'], ['users', users.length, 'пользователей'], ['users', users.filter(u => u.role === 'uploader').length, 'Исполнителей'], ['users', users.filter(u => u.blocked).length, 'заблокировано'], ['over', tracks.length, 'треков']];
-    if (T) tiles.push(['tix', nt, 'новых обращений']);
+    if (T) tiles.push(['tix', nt, 'новых обращений'], ['mod', pendingSubsCount(), 'треков на модерации']);
     body = `<div class="adm-tiles">${tiles.map(x => `<button class="adm-tile" data-tab="${x[0]}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>
       <div class="adm-h">Ваши возможности</div><div class="adm-box"><ul>
       <li>Одобрять заявки и выдавать/забирать роль «Исполнитель»</li><li>Блокировать и разблокировать аккаунты за нарушения</li>
-      ${T ? '<li><b>Выдавать роли «Администратор» и «Команда»</b> и снимать роль администратора</li><li>Отвечать на обращения администраторов</li>'
+      ${T ? '<li><b>Выдавать роли «Администратор» и «Команда»</b> и снимать роль администратора</li><li>Отвечать на обращения администраторов</li><li><b>Принимать и отклонять треки</b> в заявках на публикацию и назначать модераторов</li><li><b>Закрывать сайт на время обновлений</b> и открывать вход отдельным людям</li>'
           : '<li>Писать Команде: вопросы и предложения по улучшению</li><li class="muted">Выдавать роль «Администратор» нельзя — это может только Команда</li>'}
       </ul></div>`;
   } else if (admTab === 'req'){
@@ -2373,6 +2505,10 @@ function adminHtml(){
       ${done.length ? `<div class="adm-h">Недавние решения</div>${done.map(r => `<div class="kv"><span>@${esc(r.login)} · ${dt(r.decided)}</span><span>${r.status === 'approved' ? 'Одобрено' : 'Отклонено'} (${esc(r.by || '')})</span></div>`).join('')}` : ''}`;
   } else if (admTab === 'users'){
     body = `<div class="adm-search"><input id="admQ" placeholder="Поиск по имени или логину" value="${esc(admQ)}" autocomplete="off"></div><div id="admList">${usersListHtml()}</div>`;
+  } else if (admTab === 'mod' && M){
+    body = modHtml();
+  } else if (admTab === 'site' && T){
+    body = siteHtml();
   } else {
     if (T){
       const all = [...tickets].sort((a, b) => (a.status === 'new' ? 0 : 1) - (b.status === 'new' ? 0 : 1) || b.created - a.created);
@@ -2383,7 +2519,7 @@ function adminHtml(){
         <div class="adm-h">Мои заявки</div>${mine.length ? mine.map(t => tixHtml(t, false)).join('') : '<p class="muted">Вы ещё ничего не отправляли. Задайте вопрос или предложите улучшение.</p>'}`;
     }
   }
-  return `<div class="adm-banner"><span class="adm-dot"></span>${ic('shield')}<b>${T ? 'Режим Команды' : 'Режим администратора'}</b><span class="role ${me.role}">${ROLE[me.role]}</span><span class="sp"></span><button class="abtn" id="admBack">${ic('home')} Выйти из панели</button></div>
+  return `<div class="adm-banner"><span class="adm-dot"></span>${ic('shield')}<b>${T ? 'Режим Команды' : MO ? 'Режим модератора' : 'Режим администратора'}</b><span class="role ${me.role}">${ROLE[me.role]}</span><span class="sp"></span><button class="abtn" id="admBack">${ic('home')} Выйти из панели</button></div>
     <div class="adm-wrap"><nav class="adm-tabs">${tabs.map(t => `<button data-tab="${t[0]}" class="${admTab === t[0] ? 'on' : ''}">${ic(t[2])}${t[1]}${t[3] ? `<span class="badge">${t[3]}</span>` : ''}</button>`).join('')}</nav>
     <section>${body}</section></div>`;
 }
@@ -2419,6 +2555,23 @@ function bindAdmin(){
   c.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { admTab = b.dataset.tab; render(); });
   on('#admBack', () => go('home'));
   on('#newTix', ticketSheet);
+  c.querySelectorAll('[data-sapp]').forEach(b => b.onclick = () => approveSub(b.dataset.sapp));
+  c.querySelectorAll('[data-srej]').forEach(b => b.onclick = () => rejectSub(b.dataset.srej));
+  if (isTeam(me)){
+    const msgVal = () => ($('#siteMsg') ? $('#siteMsg').value.trim().slice(0, 200) : site.msg || '');
+    on('#siteTgl', async () => {
+      if (!site.on && !confirm('Закрыть сайт? Все, кроме Команды и людей из списка доступа, увидят экран «сайт закрыт».')) return;
+      site.on = !site.on; site.msg = msgVal(); site.by = me.login; site.at = Date.now();
+      if (await saveSite()){ render(); toast(site.on ? 'Сайт закрыт' : 'Сайт открыт для всех'); } else site.on = !site.on;
+    });
+    on('#siteMsgSave', async () => { site.msg = msgVal(); if (await saveSite()) toast('Сообщение сохранено'); });
+    const bindSite = () => {
+      c.querySelectorAll('[data-sadd]').forEach(b => b.onclick = async () => { site.allow = [...new Set([...(site.allow || []), b.dataset.sadd])]; site.msg = msgVal(); if (await saveSite()) render(); });
+      c.querySelectorAll('[data-sdel]').forEach(b => b.onclick = async () => { site.allow = (site.allow || []).filter(x => x !== b.dataset.sdel); site.msg = msgVal(); if (await saveSite()) render(); });
+    };
+    bindSite();
+    const sq = $('#siteQ'); if (sq) sq.oninput = () => { siteQ = sq.value; $('#siteList').innerHTML = siteCandHtml(); bindSite(); };
+  }
   c.querySelectorAll('[data-req]').forEach(b => b.onclick = () => {
     const r = requests.find(x => x.id === b.dataset.req); if (!r || r.status !== 'pending') return;
     const u = users.find(x => x.id === r.userId), ok = b.dataset.act === 'ok';
@@ -2468,6 +2621,8 @@ async function loadAll(){
   if (p.error || t.error){ toast('Нет связи с базой данных'); return false; }
   users = p.data.map(rowToUser); tracks = t.data.map(rowToTrack);
   const dd = d.data || []; requests = dd.filter(x => x.kind === 'req').map(x => x.data); tickets = dd.filter(x => x.kind === 'tix').map(x => x.data);
+  submissions = dd.filter(x => x.kind === 'sub').map(x => x.data);
+  const sd = dd.find(x => x.kind === 'site' && x.id === 'maint'); site = Object.assign(SITE0(), sd ? sd.data : {}); site.allow = site.allow || [];
   useAT = !al.error; atErr = al.error ? (al.error.message || 'ошибка') : '';
   const legacy = {};
   if (useAT){
@@ -2477,7 +2632,7 @@ async function loadAll(){
     users.forEach(u => legacy[u.id].forEach(a => { if (a && a.id && !u.albums.some(x => x.id === a.id)) u.albums.push(a); }));
   }
   snapU = {}; users.forEach(u => { snapU[u.id] = JSON.stringify(userRow(u)); if (useAT && legacy[u.id] && legacy[u.id].length) snapU[u.id] = 'legacy'; });
-  snapD = {}; requests.forEach(o => snapD['req:' + o.id] = JSON.stringify(o)); tickets.forEach(o => snapD['tix:' + o.id] = JSON.stringify(o));
+  snapD = {}; requests.forEach(o => snapD['req:' + o.id] = JSON.stringify(o)); tickets.forEach(o => snapD['tix:' + o.id] = JSON.stringify(o)); submissions.forEach(o => snapD['sub:' + o.id] = JSON.stringify(o));
   return true;
 }
 function saveUsers(){ clearTimeout(suT); suT = setTimeout(flushUsers, 300); }
@@ -2521,6 +2676,11 @@ async function flushDocs(kind, arr){
 }
 function saveReqs(){ flushDocs('req', requests); }
 function saveTix(){ flushDocs('tix', tickets); }
+function saveSubs(){ return flushDocs('sub', submissions); }
+async function saveSite(){
+  const q = await SB.from('a1_docs').upsert({ kind: 'site', id: 'maint', user_id: me.id, data: site });
+  if (q.error){ toast('Не удалось сохранить: ' + q.error.message); return false; } return true;
+}
 function ensureAdmin(){}
 function reloadStore(silent){
   if (!me) return; const u = users.find(x => x.id === me.id);
@@ -2613,8 +2773,8 @@ function renderRec2(){
 }
 setInterval(async () => {
   if (!me || document.hidden || suT || flushing || $('#overlay').classList.contains('open') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  const sig = () => JSON.stringify([tracks.map(t => t.id + t.title + t.artist + t.cover.length), users.map(u => u.id + u.role + (u.blocked ? 1 : 0) + (u.albums || []).map(a => a.id + a.name + (a.cover || '').length + (a.ids || []).join(',')).join('|')), requests, tickets]);
-  const a = sig(); if (await loadAll()) reloadStore(sig() === a);
+  const sig = () => JSON.stringify([tracks.map(t => t.id + t.title + t.artist + t.cover.length), users.map(u => u.id + u.role + (u.blocked ? 1 : 0) + (u.albums || []).map(a => a.id + a.name + (a.cover || '').length + (a.ids || []).join(',')).join('|')), requests, tickets, submissions, site]);
+  const a = sig(); if (await loadAll()){ reloadStore(sig() === a); finalizeSubs(); }
 }, 15000);
 /* ---------- перенос старых треков из этого браузера ---------- */
 function oldDb(){
