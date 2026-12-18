@@ -946,20 +946,29 @@ function menu(title, items){
 }
 
 /* ---------- upload ---------- */
+const normT = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+function findDup(title, artist, dur, list, skipId){
+  const nt = normT(title), na = normT(artist);
+  return list.find(x => x.id !== skipId && normT(x.title) === nt && (normT(x.artist) === na || (dur && x.duration && Math.abs(x.duration - dur) <= 1.5)));
+}
 async function addFiles(files){
   if (!canUpload()) return toast('Загрузка доступна только Исполнителям, администраторам и Команде');
   const list = [...files].filter(f => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name));
   if (!list.length) return toast('Выберите аудиофайлы');
   toast('Загрузка…');
+  const fresh = await SB.from('a1_tracks').select('id,title,artist,duration'), known = fresh.error ? tracks.slice() : fresh.data;
+  const skipped = []; let added = 0;
   for (const f of list){
     const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
     let artist = 'Неизвестный исполнитель', title = base;
     const m = base.split(/\s[-–—]\s/);
     if (m.length >= 2){ artist = m[0].trim(); title = m.slice(1).join(' - ').trim(); }
-    const t = { id: uid(), title, artist, blob: f, cover: '', duration: await getDuration(f), added: Date.now(), owner: me.id };
-    await dbPut(t); tracks.push(t);
+    const dur = await getDuration(f);
+    if (findDup(title, artist, dur, known)){ skipped.push(title); continue; }
+    const t = { id: uid(), title, artist, blob: f, cover: '', duration: dur, added: Date.now(), owner: me.id };
+    await dbPut(t); tracks.push(t); known.push({ id: t.id, title, artist, duration: dur }); added++;
   }
-  toast(`Добавлено треков: ${list.length}`);
+  toast(skipped.length ? `Трек уже существует: ${skipped.map(x => '«' + x + '»').join(', ')}${added ? '. Добавлено: ' + added : ''}` : `Добавлено треков: ${added}`);
   render();
 }
 function chooseFiles(){ if (!canUpload()) return toast('Загрузка недоступна для вашего аккаунта'); const f = $('#fileAudio'); f.value = ''; f.onchange = () => addFiles(f.files); f.click(); }
@@ -1456,6 +1465,7 @@ function editTrack(id){
   $('#eCancel').onclick = closeSheet;
   $('#eSave').onclick = async () => {
     const nT = $('#eTitle').value.trim() || t.title, nA = $('#eArtist').value.trim() || 'Неизвестный исполнитель';
+    if ((nT !== t.title || nA !== t.artist) && findDup(nT, nA, t.duration, tracks, t.id)) return toast('Трек с таким названием уже существует');
     if (nT !== t.title || nA !== t.artist) logEv(ownerOf(t), 'trackedit', { old: t.title + ' — ' + t.artist, new: nT + ' — ' + nA });
     t.title = nT; t.artist = nA; t.cover = newCover;
     await dbPut(t); closeSheet(); render(); if (cur === t.id) setNowPlaying(t);
@@ -1903,6 +1913,7 @@ function askRemember(u, pw, login){
 
 /* ---------- вход / выход ---------- */
 function enterApp(u, opts){
+  setTimeout(() => { if (me && useAT && (me.albums || []).some(a => !snapA[a.id])) saveUsers(); }, 800);
   opts = opts || {}; setTimeout(offerImport, 1500);
   if (u.blocked){ setSession(null); renderAuth('login'); showErr(blockMsg(u)); return; }
   me = u; me.likes = me.likes || []; me.playlists = me.playlists || [];
@@ -2432,24 +2443,51 @@ $('#logoutSide').onclick = logout;
 
 /* ---------- init ---------- */
 /* ---------- облачный слой: аккаунты, треки, заявки ---------- */
-let snapU = {}, snapD = {}, suT = 0;
+let snapU = {}, snapD = {}, suT = 0, useAT = false, snapA = {}, flushing = false;
 const checkPwCloud = async pw => !(await SB.auth.signInWithPassword({ email: MAIL(me.login), password: pw })).error;
 const rowToUser = r => Object.assign({ id: r.id, login: r.login, role: r.role, main: !!r.main, salt: r.id, created: Date.parse(r.created) || 0 }, r.data || {}, r.blocked ? { blocked: r.blocked } : {});
-const userRow = u => { const { id, login, role, main, blocked, created, salt, pw, email, phone, ...rest } = u;
+const userRow = u => { const { id, login, role, main, blocked, created, salt, pw, email, phone, albums, ...rest } = u;
+  if (!useAT) rest.albums = albums || [];
   return { id, role, blocked: blocked || null, data: Object.assign(rest, { email: email ? { mask: email.mask } : null }) }; };
 const rowToTrack = r => ({ id: r.id, title: r.title, artist: r.artist, owner: r.owner, url: r.audio_url, path: r.audio_path, cover: r.cover || '', duration: r.duration || 0, lyrics: r.lyrics || undefined, added: Number(r.added) || 0 });
 async function loadAll(){
-  const [p, t, d] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*').neq('kind', 'hist')]);
+  const [p, t, d, al] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*').neq('kind', 'hist'), SB.from('a1_albums').select('*')]);
   if (p.error || t.error){ toast('Нет связи с базой данных'); return false; }
   users = p.data.map(rowToUser); tracks = t.data.map(rowToTrack);
   const dd = d.data || []; requests = dd.filter(x => x.kind === 'req').map(x => x.data); tickets = dd.filter(x => x.kind === 'tix').map(x => x.data);
-  snapU = {}; users.forEach(u => snapU[u.id] = JSON.stringify(userRow(u)));
+  useAT = !al.error;
+  const legacy = {};
+  if (useAT){
+    users.forEach(u => { legacy[u.id] = Array.isArray(u.albums) ? u.albums : []; u.albums = []; });
+    al.data.forEach(r => { const u = users.find(x => x.id === r.owner); if (u) u.albums.push({ id: r.id, name: r.name, cover: r.cover || '', ids: r.ids || [], created: Number(r.created) || 0 }); });
+    snapA = {}; users.forEach(u => u.albums.forEach(a => snapA[a.id] = { j: JSON.stringify(a), o: u.id }));
+    users.forEach(u => legacy[u.id].forEach(a => { if (a && a.id && !u.albums.some(x => x.id === a.id)) u.albums.push(a); }));
+  }
+  snapU = {}; users.forEach(u => { snapU[u.id] = JSON.stringify(userRow(u)); if (useAT && legacy[u.id] && legacy[u.id].length) snapU[u.id] = 'legacy'; });
   snapD = {}; requests.forEach(o => snapD['req:' + o.id] = JSON.stringify(o)); tickets.forEach(o => snapD['tix:' + o.id] = JSON.stringify(o));
   return true;
 }
 function saveUsers(){ clearTimeout(suT); suT = setTimeout(flushUsers, 300); }
+async function flushAlbums(){
+  if (!useAT || !me) return;
+  const seen = new Set();
+  for (const u of users) for (const a of (u.albums || [])){
+    seen.add(a.id); const j = JSON.stringify(a);
+    if (snapA[a.id] && snapA[a.id].j === j) continue;
+    if (u.id !== me.id && !isTeam(me)) continue;
+    const q = await SB.from('a1_albums').upsert({ id: a.id, owner: u.id, name: a.name, cover: a.cover || '', ids: a.ids || [], created: a.created || Date.now() });
+    if (q.error) toast('Не удалось сохранить альбом: ' + q.error.message); else snapA[a.id] = { j, o: u.id };
+  }
+  for (const id of Object.keys(snapA)) if (!seen.has(id)){
+    if (snapA[id].o === me.id || isTeam(me)) await SB.from('a1_albums').delete().eq('id', id);
+    delete snapA[id];
+  }
+}
 async function flushUsers(){
   suT = 0; if (!me) return;
+  flushing = true; try { await flushUsers2(); await flushAlbums(); } finally { flushing = false; }
+}
+async function flushUsers2(){
   for (const u of users){
     if (u.id !== me.id && !isStaff(me)) continue;
     const r = userRow(u), j = JSON.stringify(r); if (snapU[u.id] === j) continue;
@@ -2561,7 +2599,7 @@ function renderRec2(){
   $('#cCode').focus();
 }
 setInterval(async () => {
-  if (!me || document.hidden || suT || $('#overlay').classList.contains('open') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (!me || document.hidden || suT || flushing || $('#overlay').classList.contains('open') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const sig = () => JSON.stringify([tracks.map(t => t.id + t.title + t.artist + t.cover.length), users.map(u => u.id + u.role + (u.blocked ? 1 : 0) + (u.albums || []).map(a => a.id + a.name + (a.cover || '').length + (a.ids || []).join(',')).join('|')), requests, tickets]);
   const a = sig(); if (await loadAll()) reloadStore(sig() === a);
 }, 15000);
