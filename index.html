@@ -927,6 +927,7 @@ function coverHtml(t, cls = '', extra = ''){
 }
 let toastT;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function toastErr(msg){ toast(msg); clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('show'), 8000); }
 function resizeImage(file, size){
   return new Promise(res => {
     const img = new Image(); const url = URL.createObjectURL(file);
@@ -991,7 +992,14 @@ async function addFiles(files){
       sent++; if (dup) dups.push(title);
     } catch (e) {}
   }
-  if (sent) await saveSubs();
+  if (sent){
+    const r = await saveSubs();
+    if (!r.ok){
+      const lost = submissions.filter(x => !snapS[x.id]); submissions = submissions.filter(x => snapS[x.id]);
+      for (const x of lost){ try { if (x.path) await SB.storage.from('audio').remove([x.path]); } catch (e) {} }
+      render(); return;
+    }
+  }
   const parts = [];
   if (dups.length) parts.push(`Трек уже есть в библиотеке: ${dups.map(x => '«' + x + '»').join(', ')}. Опубликовать его нельзя — запрос с данными об авторе отправлен модераторам`);
   const normal = sent - dups.length;
@@ -2420,7 +2428,7 @@ function modHtml(){
       ${x.dup ? `<div class="tix" style="margin:6px 0"><b>⚠ Совпадение названия и автора</b><div style="font-size:13px;margin-top:4px">В библиотеке уже есть: «${esc(x.dup.title)}» — ${esc(x.dup.artist)}${dow ? ` (загрузил @${esc(dow.login)})` : ''}.<br>Пользователь @${esc(x.login)} хочет добавить: «${esc(x.title)}» — ${esc(x.artist)}.</div></div>` : ''}
       <audio controls preload="none" src="${esc(x.url)}" style="width:100%;margin:6px 0"></audio>
       <div class="adm-acts" style="justify-content:flex-start"><button class="abtn solid" data-sapp="${x.id}">${ic('check')} Принять</button><button class="abtn red" data-srej="${x.id}">${ic('x')} Отклонить</button></div></div></div>`; };
-  return `<div class="adm-h">Треки на модерации</div>${pend.length ? pend.map(card).join('') : '<p class="muted">Новых заявок на публикацию нет</p>'}
+  return (subErr ? `<div class="setcard"><b>⚠ Таблица заявок недоступна</b><p class="muted" style="margin:4px 0 0;font-size:13px">Выполните moderation.sql в Supabase (SQL Editor → Run) и обновите страницу. Ответ базы: ${esc(subErr)}</p></div>` : '') + `<div class="adm-h">Треки на модерации</div>${pend.length ? pend.map(card).join('') : '<p class="muted">Новых заявок на публикацию нет</p>'}
     ${done.length ? `<div class="adm-h">Недавние решения</div>${done.map(x => `<div class="kv"><span>«${esc(x.title)}» · @${esc(x.login)} · ${dt(x.decided)}</span><span>${x.status === 'approved' ? 'Принято' : 'Отклонено'} (${esc(x.by || '')})</span></div>`).join('')}` : ''}`;
 }
 
@@ -2441,7 +2449,7 @@ function siteCandHtml(){
 }
 function siteHtml(){
   const al = (site.allow || []).map(id => users.find(u => u.id === id)).filter(Boolean);
-  return `<div class="adm-h">Доступ к сайту</div><div class="adm-box">
+  return (siteErr ? `<div class="setcard"><b>⚠ Таблица настроек сайта недоступна</b><p class="muted" style="margin:4px 0 0;font-size:13px">Выполните moderation.sql в Supabase (SQL Editor → Run) и обновите страницу. Пока этого нет, закрытие сайта не сработает. Ответ базы: ${esc(siteErr)}</p></div>` : '') + `<div class="adm-h">Доступ к сайту</div><div class="adm-box">
     <p>Сейчас: <b>${site.on ? 'сайт закрыт' : 'сайт открыт для всех'}</b>. Когда сайт закрыт, внутрь не попадает никто, кроме Команды и людей из списка ниже. Удобно на время обновления.</p>
     <div class="field"><label>Сообщение для посетителей</label><textarea id="siteMsg" maxlength="200" rows="2" placeholder="Идёт обновление сайта. Загляните чуть позже.">${esc(site.msg || '')}</textarea></div>
     <div class="adm-acts" style="justify-content:flex-start"><button class="abtn ${site.on ? 'solid' : 'red'}" id="siteTgl">${site.on ? ic('check') + ' Открыть сайт для всех' : ic('x') + ' Закрыть сайт'}</button><button class="abtn" id="siteMsgSave">${ic('edit')} Сохранить сообщение</button></div></div>
@@ -2609,7 +2617,7 @@ $('#logoutSide').onclick = logout;
 
 /* ---------- init ---------- */
 /* ---------- облачный слой: аккаунты, треки, заявки ---------- */
-let snapU = {}, snapD = {}, suT = 0, useAT = false, snapA = {}, flushing = false, atErr = '';
+let snapU = {}, snapD = {}, suT = 0, useAT = false, snapA = {}, flushing = false, atErr = '', snapS = {}, subErr = '', siteErr = '';
 const checkPwCloud = async pw => !(await SB.auth.signInWithPassword({ email: MAIL(me.login), password: pw })).error;
 const rowToUser = r => Object.assign({ id: r.id, login: r.login, role: r.role, main: !!r.main, salt: r.id, created: Date.parse(r.created) || 0 }, r.data || {}, r.blocked ? { blocked: r.blocked } : {});
 const userRow = u => { const { id, login, role, main, blocked, created, salt, pw, email, phone, albums, ...rest } = u;
@@ -2617,12 +2625,16 @@ const userRow = u => { const { id, login, role, main, blocked, created, salt, pw
   return { id, role, blocked: blocked || null, data: Object.assign(rest, { email: email ? { mask: email.mask } : null }) }; };
 const rowToTrack = r => ({ id: r.id, title: r.title, artist: r.artist, owner: r.owner, url: r.audio_url, path: r.audio_path, cover: r.cover || '', duration: r.duration || 0, lyrics: r.lyrics || undefined, added: Number(r.added) || 0 });
 async function loadAll(){
-  const [p, t, d, al] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*').neq('kind', 'hist'), SB.from('a1_albums').select('*')]);
+  const [p, t, d, al, sb, st] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*').neq('kind', 'hist'), SB.from('a1_albums').select('*'), SB.from('a1_subs').select('*'), SB.from('a1_site').select('*').eq('id', 'main').maybeSingle()]);
   if (p.error || t.error){ toast('Нет связи с базой данных'); return false; }
   users = p.data.map(rowToUser); tracks = t.data.map(rowToTrack);
   const dd = d.data || []; requests = dd.filter(x => x.kind === 'req').map(x => x.data); tickets = dd.filter(x => x.kind === 'tix').map(x => x.data);
-  submissions = dd.filter(x => x.kind === 'sub').map(x => x.data);
-  const sd = dd.find(x => x.kind === 'site' && x.id === 'maint'); site = Object.assign(SITE0(), sd ? sd.data : {}); site.allow = site.allow || [];
+  subErr = sb.error ? (sb.error.message || 'ошибка') : '';
+  submissions = sb.error ? [] : (sb.data || []).map(r => r.data);
+  snapS = {}; submissions.forEach(o => snapS[o.id] = JSON.stringify(o));
+  siteErr = st.error ? (st.error.message || 'ошибка') : '';
+  if (!st.error) site = Object.assign(SITE0(), st.data ? st.data.data : {});
+  site.allow = site.allow || [];
   useAT = !al.error; atErr = al.error ? (al.error.message || 'ошибка') : '';
   const legacy = {};
   if (useAT){
@@ -2632,7 +2644,7 @@ async function loadAll(){
     users.forEach(u => legacy[u.id].forEach(a => { if (a && a.id && !u.albums.some(x => x.id === a.id)) u.albums.push(a); }));
   }
   snapU = {}; users.forEach(u => { snapU[u.id] = JSON.stringify(userRow(u)); if (useAT && legacy[u.id] && legacy[u.id].length) snapU[u.id] = 'legacy'; });
-  snapD = {}; requests.forEach(o => snapD['req:' + o.id] = JSON.stringify(o)); tickets.forEach(o => snapD['tix:' + o.id] = JSON.stringify(o)); submissions.forEach(o => snapD['sub:' + o.id] = JSON.stringify(o));
+  snapD = {}; requests.forEach(o => snapD['req:' + o.id] = JSON.stringify(o)); tickets.forEach(o => snapD['tix:' + o.id] = JSON.stringify(o));
   return true;
 }
 function saveUsers(){ clearTimeout(suT); suT = setTimeout(flushUsers, 300); }
@@ -2676,10 +2688,27 @@ async function flushDocs(kind, arr){
 }
 function saveReqs(){ flushDocs('req', requests); }
 function saveTix(){ flushDocs('tix', tickets); }
-function saveSubs(){ return flushDocs('sub', submissions); }
+async function saveSubs(){
+  let err = '';
+  for (const x of submissions){
+    const j = JSON.stringify(x); if (snapS[x.id] === j) continue;
+    const q = await SB.from('a1_subs').upsert({ id: x.id, user_id: x.userId, status: x.status, created: x.created, data: x });
+    if (q.error){ err = q.error.message || 'ошибка'; break; } snapS[x.id] = j;
+  }
+  if (!err) for (const id of Object.keys(snapS)){
+    if (submissions.some(x => x.id === id)) continue;
+    const q = await SB.from('a1_subs').delete().eq('id', id);
+    if (q.error){ err = q.error.message || 'ошибка'; break; } delete snapS[id];
+  }
+  if (err){ toastErr('Не удалось сохранить заявку: ' + err + '. Выполните moderation.sql в Supabase'); return { ok: false, err }; }
+  return { ok: true };
+}
 async function saveSite(){
-  const q = await SB.from('a1_docs').upsert({ kind: 'site', id: 'maint', user_id: me.id, data: site });
-  if (q.error){ toast('Не удалось сохранить: ' + q.error.message); return false; } return true;
+  const q = await SB.from('a1_site').upsert({ id: 'main', data: site, updated: new Date().toISOString() }).select();
+  if (q.error || !q.data || !q.data.length){
+    toastErr('Настройки сайта не сохранились: ' + (q.error ? q.error.message : 'нет прав') + '. Выполните moderation.sql в Supabase и входите под ролью «Команда»'); return false;
+  }
+  return true;
 }
 function ensureAdmin(){}
 function reloadStore(silent){
@@ -2776,6 +2805,14 @@ setInterval(async () => {
   const sig = () => JSON.stringify([tracks.map(t => t.id + t.title + t.artist + t.cover.length), users.map(u => u.id + u.role + (u.blocked ? 1 : 0) + (u.albums || []).map(a => a.id + a.name + (a.cover || '').length + (a.ids || []).join(',')).join('|')), requests, tickets, submissions, site]);
   const a = sig(); if (await loadAll()){ reloadStore(sig() === a); finalizeSubs(); }
 }, 15000);
+setInterval(async () => {                 // закрытие сайта проверяется отдельно и чаще, даже если человек что-то вводит
+  if (!me || document.hidden) return;
+  const r = await SB.from('a1_site').select('data').eq('id', 'main').maybeSingle(); if (r.error) return;
+  const ns = Object.assign(SITE0(), r.data ? r.data.data : {}); ns.allow = ns.allow || [];
+  if (JSON.stringify(ns) === JSON.stringify(site)) return;
+  const was = $('#lockScr').classList.contains('open'); site = ns;
+  const now = siteGate(); if (was && !now) render();
+}, 8000);
 /* ---------- перенос старых треков из этого браузера ---------- */
 function oldDb(){
   return new Promise(res => {
