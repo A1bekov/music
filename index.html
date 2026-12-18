@@ -732,6 +732,12 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 .subrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:8px}
 .chips-a{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chips-a .abtn{display:inline-flex;align-items:center;gap:6px}
+
+/* ===== v12: ощущение нажатия ===== */
+.btn,.icon-btn,.nav-item,.play-btn,.big-play,.card,.chip,.sheet-item,.tabs2 button,.bottomnav button,.row,.abtn,.adm-tabs button,.adm-tile,.sw,.opt,.stat,.lnk{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .32s cubic-bezier(.34,1.56,.64,1),box-shadow .22s ease,background .15s,color .15s,filter .15s}
+.btn:active,.icon-btn:active,.play-btn:active,.big-play:active,.chip:active,.abtn:active,.sw:active,.opt:active,.bottomnav button:active{transform:scale(.9);filter:brightness(.86);transition-duration:.07s}
+.row:active,.nav-item:active,.sheet-item:active,.card:active,.stat:active,.adm-tile:active,.adm-tabs button:active,.tabs2 button:active{transform:scale(.97);filter:brightness(.9);transition-duration:.07s}
+.btn:active,.abtn:active,.big-play:active{box-shadow:inset 0 3px 10px rgba(0,0,0,.28)}
 </style>
 </head>
 <body>
@@ -898,9 +904,10 @@ const dbPut = async (t, silent) => {
 };
 const dbDel = async id => {
   const t = tracks.find(x => x.id === id);
-  if (t && t.path) await SB.storage.from('audio').remove([t.path]);
-  const r = await SB.from('a1_tracks').delete().eq('id', id);
-  if (r.error){ toast('Ошибка удаления: ' + r.error.message); throw r.error; }
+  const r = await SB.from('a1_tracks').delete().eq('id', id).select('id');
+  if (r.error) throw r.error;
+  if (!r.data || !r.data.length) throw new Error('база не разрешила удаление (нет прав)');
+  if (t && t.path){ try { await SB.storage.from('audio').remove([t.path]); } catch (e) {} }
 };
 
 /* ---------- state ---------- */
@@ -954,6 +961,33 @@ function getDuration(file){
 function openSheet(html){ $('#sheet').style.maxWidth = ''; $('#sheet').innerHTML = html; $('#overlay').classList.add('open'); }
 function closeSheet(){ $('#overlay').classList.remove('open'); }
 $('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeSheet(); });
+function askConfirm(text, okLabel, danger){
+  return new Promise(res => {
+    let done = false;
+    openSheet(`<h3 style="line-height:1.35">${esc(text)}</h3><div class="row-btns" style="flex-direction:column-reverse;gap:8px;align-items:stretch">
+      <button class="btn ghost" id="cfNo" type="button" style="width:100%;justify-content:center;flex:none">Отмена</button>
+      <button class="btn ${danger ? 'danger' : ''}" id="cfYes" type="button" style="width:100%;justify-content:center;flex:none">${esc(okLabel || 'Да')}</button></div>`);
+    const fin = v => { if (done) return; done = true; obs.disconnect(); closeSheet(); res(v); };
+    const obs = new MutationObserver(() => { if (!$('#overlay').classList.contains('open')) fin(false); });
+    obs.observe($('#overlay'), { attributes: true, attributeFilter: ['class'] });
+    $('#cfNo').onclick = () => fin(false); $('#cfYes').onclick = () => fin(true);
+  });
+}
+function askText(title, value, okLabel){
+  return new Promise(res => {
+    let done = false;
+    openSheet(`<h3>${esc(title)}</h3><div class="field"><input id="atInput" maxlength="60" value="${esc(value || '')}" autocomplete="off"></div>
+      <div class="row-btns" style="flex-direction:column-reverse;gap:8px;align-items:stretch">
+      <button class="btn ghost" id="atNo" type="button" style="width:100%;justify-content:center;flex:none">Отмена</button>
+      <button class="btn" id="atYes" type="button" style="width:100%;justify-content:center;flex:none">${esc(okLabel || 'Готово')}</button></div>`);
+    const fin = v => { if (done) return; done = true; obs.disconnect(); closeSheet(); res(v); };
+    const obs = new MutationObserver(() => { if (!$('#overlay').classList.contains('open')) fin(null); });
+    obs.observe($('#overlay'), { attributes: true, attributeFilter: ['class'] });
+    $('#atNo').onclick = () => fin(null); $('#atYes').onclick = () => fin($('#atInput').value);
+    $('#atInput').onkeydown = e => { if (e.key === 'Enter') fin($('#atInput').value); };
+    setTimeout(() => { const i = $('#atInput'); if (i){ i.focus(); i.select(); } }, 50);
+  });
+}
 function menu(title, items){
   openSheet(`<h3>${esc(title)}</h3>` + items.map((it, i) =>
     `<button class="sheet-item ${it.danger ? 'danger' : ''}" data-mi="${i}">${ic(it.icon || 'list')}${esc(it.label)}</button>`).join(''));
@@ -1257,20 +1291,20 @@ function albumSheet(id){
     x ? render() : go('album', a.id);
   };
 }
-function publishPlaylist(){
+async function publishPlaylist(){
   const p = playlists.find(x => x.id === viewArg); if (!p || !canUpload()) return;
   if (p.pubId && findAlbum(p.pubId)) return toast('Этот плейлист уже опубликован'), go('album', p.pubId);
   const all = p.ids.map(byId).filter(Boolean), own = all.filter(t => ownerOf(t) === me.id);
   if (!own.length) return toast('В плейлисте нет ваших песен: публиковать можно только свои загруженные');
   const skip = all.length - own.length;
-  if (!confirm(`Опубликовать «${p.name}» для всех пользователей?${skip ? ` Чужие песни (${skip}) в публичный плейлист не попадут.` : ''}`)) return;
+  if (!(await askConfirm(`Опубликовать «${p.name}» для всех пользователей?${skip ? ` Чужие песни (${skip}) в публичный плейлист не попадут.` : ''}`, 'Опубликовать'))) return;
   const a = { id: uid(), name: p.name, cover: '', ids: own.map(t => t.id), created: Date.now() };
   me.albums = me.albums || []; me.albums.push(a); p.pubId = a.id; savePl(); saveUsers();
   toast('Плейлист опубликован — его видят все'); go('album', a.id);
 }
-function deleteAlbum(id){
+async function deleteAlbum(id){
   const x = findAlbum(id); if (!x || !canManageAlbum(x.u)) return;
-  if (!confirm('Удалить плейлист? Песни останутся в библиотеке.')) return;
+  if (!(await askConfirm('Удалить плейлист? Песни останутся в библиотеке.', 'Удалить', true))) return;
   x.u.albums = x.u.albums.filter(al => al.id !== id); saveUsers(); toast('Плейлист удалён'); go('home');
 }
 const plural = n => { const m = n % 10, h = n % 100; return h > 10 && h < 15 ? 'треков' : m === 1 ? 'трек' : m > 1 && m < 5 ? 'трека' : 'треков'; };
@@ -1299,8 +1333,8 @@ function bind(){
   on('#albEdit', () => albumSheet(viewArg));
   on('#albDel', () => deleteAlbum(viewArg));
   on('#plMenu', () => menu(playlists.find(p => p.id === viewArg).name, [
-    { label: 'Переименовать', icon: 'edit', fn: () => { const p = playlists.find(x => x.id === viewArg); const n = prompt('Название плейлиста', p.name); if (n && n.trim()){ p.name = n.trim(); savePl(); render(); } } },
-    { label: 'Удалить плейлист', icon: 'trash', danger: true, fn: () => { if (confirm('Удалить плейлист? Треки останутся в библиотеке.')){ playlists = playlists.filter(p => p.id !== viewArg); savePl(); go('playlists'); } } }
+    { label: 'Переименовать', icon: 'edit', fn: async () => { const p = playlists.find(x => x.id === viewArg); const n = await askText('Название плейлиста', p.name, 'Сохранить'); if (n && n.trim()){ p.name = n.trim(); savePl(); render(); } } },
+    { label: 'Удалить плейлист', icon: 'trash', danger: true, fn: async () => { if (await askConfirm('Удалить плейлист? Треки останутся в библиотеке.', 'Удалить', true)){ playlists = playlists.filter(p => p.id !== viewArg); savePl(); go('playlists'); } } }
   ]));
   const drop = $('#drop');
   if (drop){
@@ -1504,8 +1538,8 @@ async function toggleLike(id){
   const i = me.likes.indexOf(id); if (i >= 0) me.likes.splice(i, 1); else me.likes.push(id);
   saveUsers(); render();
 }
-function createPlaylist(thenAdd){
-  const n = prompt('Название нового плейлиста'); if (!n || !n.trim()) return;
+async function createPlaylist(thenAdd){
+  const n = await askText('Название нового плейлиста', '', 'Создать'); if (!n || !n.trim()) return;
   const p = { id: uid(), name: n.trim(), ids: thenAdd ? [thenAdd] : [] };
   playlists.push(p); savePl(); render(); toast('Плейлист создан'); return p;
 }
@@ -1568,10 +1602,11 @@ function editTrack(id){
 }
 async function deleteTrack(id, silent){
   const t = byId(id); if (!t || !canEdit(t)) return toast('Нет прав на удаление этого трека');
-  if (!silent && !confirm('Удалить трек из библиотеки?')) return;
+  if (!silent && !(await askConfirm(`Удалить трек «${t.title}»?`, 'Удалить', true))) return;
+  try { await dbDel(id); } catch (e) { toastErr('Не удалось удалить трек: ' + ((e && e.message) || 'ошибка базы')); return; }
   if (cur === id) stop();
   logEv(ownerOf(t), 'trackdel', { title: t.title, artist: t.artist, trackId: id });
-  await dbDel(id); tracks = tracks.filter(x => x.id !== id);
+  tracks = tracks.filter(x => x.id !== id);
   users.forEach(u => { (u.albums || []).forEach(al => al.ids = (al.ids || []).filter(i => i !== id)); (u.playlists || []).forEach(p => p.ids = p.ids.filter(i => i !== id)); u.likes = (u.likes || []).filter(i => i !== id); });
   saveUsers(); if (!silent){ render(); toast('Трек удалён'); }
 }
@@ -2208,7 +2243,7 @@ function bindProfile(){
   on('#editContacts', editContacts); on('#editPw', editPw);
   on('#wipe', async () => {
     const own = tracks.filter(t => ownerOf(t) === me.id);
-    if (!confirm(`Удалить свои треки (${own.length})? Это нельзя отменить.`)) return;
+    if (!(await askConfirm(`Удалить свои треки (${own.length})? Это нельзя отменить.`, 'Удалить все', true))) return;
     for (const t of own) await deleteTrack(t.id, true);
     render(); toast('Ваши треки удалены');
   });
@@ -2426,7 +2461,7 @@ async function finalizeSubs(){            // автор докладывает �
 }
 async function approveSub(id){
   const x = submissions.find(v => v.id === id); if (!x || x.status !== 'pending' || !isMod(me)) return;
-  if (x.dup && !confirm(`Такой трек уже есть в библиотеке. Всё равно опубликовать «${x.title}»?`)) return;
+  if (x.dup && !(await askConfirm(`Такой трек уже есть в библиотеке. Всё равно опубликовать «${x.title}»?`, 'Опубликовать'))) return;
   x.status = 'approved'; x.by = me.login; x.decided = Date.now(); x.seen = false; x.published = false;
   const r = await saveSubs();
   if (!r.ok){ x.status = 'pending'; delete x.by; delete x.decided; render(); return; }      // решение не записалось — заявка остаётся в очереди
@@ -2452,7 +2487,7 @@ function rejectSub(id){
 async function dropSub(id){               // автор отзывает заявку или прячет решённую: запись не удаляется и в очередь не возвращается
   const x = submissions.find(v => v.id === id); if (!x || x.userId !== me.id) return;
   if (x.status === 'pending'){
-    if (!confirm('Отозвать заявку на публикацию?')) return;
+    if (!(await askConfirm('Отозвать заявку на публикацию?', 'Отозвать', true))) return;
     x.status = 'withdrawn'; x.decided = Date.now();
     if (x.path){ try { await SB.storage.from('audio').remove([x.path]); } catch (e) {} }
   } else x.hidden = true;
@@ -2644,7 +2679,7 @@ function bindAdmin(){
   if (isTeam(me)){
     const msgVal = () => ($('#siteMsg') ? $('#siteMsg').value.trim().slice(0, 200) : site.msg || '');
     on('#siteTgl', async () => {
-      if (!site.on && !confirm('Закрыть сайт? Все, кроме Команды и людей из списка доступа, увидят экран «сайт закрыт».')) return;
+      if (!site.on && !(await askConfirm('Закрыть сайт? Все, кроме Команды и людей из списка доступа, увидят экран «сайт закрыт».', 'Закрыть сайт', true))) return;
       site.on = !site.on; site.msg = msgVal(); site.by = me.login; site.at = Date.now();
       if (await saveSite()){ render(); toast(site.on ? 'Сайт закрыт' : 'Сайт открыт для всех'); } else site.on = !site.on;
     });
@@ -2888,6 +2923,27 @@ setInterval(async () => {
   const sig = () => JSON.stringify([tracks.map(t => t.id + t.title + t.artist + t.cover.length), users.map(u => u.id + u.role + (u.blocked ? 1 : 0) + (u.albums || []).map(a => a.id + a.name + (a.cover || '').length + (a.ids || []).join(',')).join('|')), requests, tickets, submissions, site]);
   const a = sig(); if (await loadAll()){ reloadStore(sig() === a); finalizeSubs(); }
 }, 15000);
+/* ---------- вибро-отклик на нажатие ---------- */
+(function(){
+  document.addEventListener('touchstart', () => {}, { passive: true });      // чтобы :active работал в Safari на iPhone
+  const SEL = 'button,.btn,.icon-btn,.nav-item,.card,.chip,.sheet-item,.row,.abtn,.adm-tile,.sw,.opt,.stat';
+  let lab = null, last = 0;
+  const hasVib = typeof navigator.vibrate === 'function';
+  function iosTick(){
+    try { if (!lab){ lab = document.createElement('label'); lab.setAttribute('aria-hidden', 'true');
+      lab.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); lab.appendChild(i); document.body.appendChild(lab); }
+      lab.click(); } catch (e) {}
+  }
+  const hit = e => { const el = e.target.closest && e.target.closest(SEL); return el && !el.disabled && !el.closest('[disabled]'); };
+  document.addEventListener('pointerdown', e => {
+    if (!hasVib || !hit(e)) return; const n = Date.now(); if (n - last < 40) return; last = n;
+    try { navigator.vibrate(12); } catch (err) {}
+  }, { passive: true });
+  document.addEventListener('click', e => {
+    if (hasVib || !hit(e)) return; const n = Date.now(); if (n - last < 40) return; last = n; iosTick();
+  }, { passive: true });
+})();
 setInterval(async () => {                 // закрытие сайта проверяется отдельно и чаще, даже если человек что-то вводит
   if (!me || document.hidden) return;
   const r = await SB.from('a1_site').select('data').eq('id', 'main').maybeSingle(); if (r.error) return;
