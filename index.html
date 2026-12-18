@@ -2782,7 +2782,6 @@ function profileHtml(){
         <div class="actions" style="margin:0">
         <button class="btn ghost" data-policy>Политика конфиденциальности</button>
         <button class="btn ghost" data-terms>Условия использования</button>
-        <button class="btn ghost" data-dmca>Правообладателям</button>
         ${canInstallHint() ? '<button class="btn ghost" id="pwaInst">Установить приложение</button>' : ''}${isMod(me) ? '<button class="btn ghost" id="openReps">Жалобы</button>' : ''}${isTeam(me) ? '<button class="btn ghost" id="migImg">Перенести картинки в Storage</button>' : ''}
         <button class="btn ghost" id="logoutBtn">${ic('logout')} Выйти</button>
         ${canUpload() && own.length ? `<button class="btn danger" id="wipe">${ic('trash')} Удалить мои треки</button>` : ''}
@@ -2829,7 +2828,7 @@ function bindProfile(){
     saveReqs(); render(); toast('Заявка отправлена администраторам');
   });
   on('#reqCancel', () => { requests = requests.filter(r => !(r.userId === me.id && r.status === 'pending')); saveReqs(); render(); toast('Заявка отозвана'); });
-  on('#pwaInst', doInstall); on('#openReps', openReports); on('#migImg', migrateImages);
+  on('#pwaInst', doInstall); on('#openReps', openReports); on('#migImg', () => storageInfo(migrateImages));
   on('#delAcc', () => {
     openSheet(`<h3>Удалить аккаунт</h3><p class="muted" style="font-size:14px;margin-bottom:8px">Аккаунт, плейлисты, любимые и контакты будут удалены безвозвратно.${canUpload() ? ' Загруженные вами треки тоже будут удалены.' : ''}</p>
       <div class="field"><label>Пароль для подтверждения</label><input id="dPw" type="password" autocomplete="current-password"></div><div class="err" id="sErr"></div>
@@ -4156,7 +4155,9 @@ profileHtml = function(){
   const mark = (el, k) => { el.dataset.sec = k; if (!vis(k)) el.classList.add('psec-off'); };
   [...root.children].forEach(el => {
     if (el.classList.contains('prof')){
-      el.insertAdjacentHTML('beforeend', `<button class="icon-btn" id="profMore" title="Ещё" style="align-self:flex-start">${ic('more')}</button>`);
+      const av = el.querySelector('#profAvatar');
+      if (av){ const w = document.createElement('div'); w.style.cssText = 'position:relative;flex:none;display:flex'; av.replaceWith(w); w.appendChild(av);
+        w.insertAdjacentHTML('beforeend', `<button class="icon-btn" id="profMore" title="Ещё" style="position:absolute;top:-4px;right:-4px;z-index:5;width:32px;height:32px;min-width:0;padding:0;border-radius:50%;background:rgba(20,20,30,.7);color:#fff;display:grid;place-items:center">${ic('more')}</button>`); }
       const tl = (PTABS.find(x => x[0] === profTab) || [])[1];
       el.insertAdjacentHTML('afterend', `<div class="actions psec-sub${profTab === 'main' ? ' psec-off' : ''}" data-sec="sub" style="align-items:center"><button class="btn ghost" id="profBack">‹ Назад</button><h2 style="margin:0">${esc(tl || '')}</h2></div>`);
     } else if (el.classList.contains('stats')){ mark(el, 'main'); el.insertAdjacentHTML('afterend', `<div data-sec="main"${vis('main') ? '' : ' class="psec-off"'}>${badgesHtml4(me)}</div>`); }
@@ -4177,10 +4178,104 @@ profileHtml = function(){
 const _bp5 = bindProfile;
 bindProfile = function(){
   _bp5();
+  const hb = $('#helpBtn'); if (hb) hb.onclick = helpSheet;
   const m = $('#profMore'), b = $('#profBack');
-  if (m) m.onclick = () => menu('Профиль', PTABS.map(([k, label, icon]) => ({ label, icon, fn: () => { profTab = k; render(); $('#main').scrollTop = 0; } })));
+  if (m) m.onclick = () => menu('Профиль', PTABS.filter(x => !(x[0] === 'support' && isTeam(me))).map(([k, label, icon]) => ({ label, icon, fn: () => { profTab = k; render(); $('#main').scrollTop = 0; } })));
   if (b) b.onclick = () => { profTab = 'main'; render(); $('#main').scrollTop = 0; };
 };
+
+/* ---------- поддержка: готовые ответы по темам, жалоба уходит только Команде ---------- */
+const HELP = [
+  ['Вход в аккаунт', 'user', [
+    ['Не помню пароль', 'На экране входа выберите восстановление по почте. Оно работает, если почта была указана заранее: Профиль → ⋯ → Аккаунт и безопасность → Изменить почту.'],
+    ['Пишет «неверный логин или пароль»', 'Проверьте раскладку и Caps Lock, логин вводится без @. После нескольких неверных попыток вход на время блокируется: подождите несколько минут и попробуйте снова.'],
+    ['Аккаунт заблокирован', 'Блокировку ставит Команда, причина показывается при входе. Если считаете это ошибкой, обратитесь к владельцу сайта.'],
+    ['Сайт закрыт на обновление', 'Идёт обновление. Доступ вернётся, когда Команда откроет сайт. Ничего делать не нужно, ваши данные сохранены.'],
+    ['Не могу выйти или вход зависает', 'Обновите страницу (Ctrl+F5, на телефоне потяните вниз). Если не помогло, очистите данные сайта в браузере и войдите заново.']]],
+  ['Аккаунт', 'shield', [
+    ['Как сменить пароль', 'Профиль → ⋯ → Аккаунт и безопасность → Сменить пароль. Понадобится текущий пароль.'],
+    ['Как сменить логин или имя', 'Профиль → ⋯ → Редактировать профиль. Имя меняется кнопкой «Сохранить имя», логин кнопкой «@ Сменить логин». Логин должен быть свободен.'],
+    ['Как добавить или изменить почту', 'Профиль → ⋯ → Аккаунт и безопасность → Изменить почту. Она нужна для восстановления пароля и скрыта от других: видны только последние 2 символа.'],
+    ['Как удалить аккаунт', 'Профиль → ⋯ → Конфиденциальность и документы → Удалить аккаунт. Нужен пароль. Плейлисты и контакты удаляются безвозвратно, у исполнителей вместе с загруженными треками. Главный аккаунт удалить нельзя.'],
+    ['Как поменять оформление', 'Профиль → ⋯ → Оформление и темы. Там выбираются тема, цвета и эффекты.']]],
+  ['Аватар, баннер и фон', 'edit', [
+    ['Фото не загружается', 'Нужен файл jpg, png или webp. Попробуйте другое фото или уменьшите его. Если сообщение об ошибке повторяется, запишите его текст и отправьте Команде.'],
+    ['Фото получилось размытым или обрезанным', 'Аватар лучше квадратный от 512×512 (идеально 1000×1000). Баннер: 1200×400, пропорции 3:1 (идеально 1800×600). Лишнее по краям обрезается.'],
+    ['Как убрать аватар или баннер', 'Профиль → ⋯ → Редактировать профиль → «Убрать» рядом с аватаром или «Убрать баннер».'],
+    ['Не получается выбрать фон профиля', 'Фон и баннер вместе поставить нельзя из-за разных размеров. Сначала удалите баннер, потом выберите фон: Профиль → ⋯ → О себе, фон и статистика.'],
+    ['Как поменять рамку аватарки', 'Профиль → ⋯ → Редактировать профиль → блок «Рамка аватарки».']]],
+  ['Загрузка музыки', 'up', [
+    ['Как стать исполнителем', 'Профиль → ⋯ → Исполнитель и загрузки → отправьте заявку. Команда или администраторы рассмотрят её, ответ придёт в профиле.'],
+    ['Трек не загружается', 'Подходят mp3, m4a, wav, ogg, flac. Проверьте интернет и размер файла, не закрывайте страницу до конца загрузки. Если пишет ошибку, отправьте её текст Команде.'],
+    ['Трек долго на модерации', 'Треки проверяют модераторы. Статус виден на главной в блоке заявок. Обычно это занимает до нескольких дней.'],
+    ['Мне написали, что такой трек уже есть', 'Дубли по названию или по файлу публикуются только после решения модератора. Если трек ваш, напишите Команде и укажите название.'],
+    ['Как изменить, удалить или запланировать трек', 'Нажмите ⋮ рядом с вашим треком: там изменение и удаление. Отложенная публикация: Профиль → ⋯ → О себе, фон и статистика.']]],
+  ['Плеер и звук', 'play', [
+    ['Трек не играет', 'Проверьте интернет и обновите страницу. Если не играет только один трек, автор мог удалить файл. Другие треки при этом должны работать.'],
+    ['Нет звука', 'Проверьте громкость на сайте и в устройстве, отключите и подключите наушники или Bluetooth. На телефоне проверьте, не включён ли беззвучный режим.'],
+    ['Музыка зависает или прерывается', 'Обычно виноват слабый интернет. Подождите загрузки или попробуйте через Wi-Fi.'],
+    ['Не запоминается, где я остановился', 'Позиция запоминается в этом браузере. В другом браузере или после очистки данных она не сохранится.']]],
+  ['Плейлисты и лайки', 'heart', [
+    ['Как создать плейлист', 'Раздел «Плейлисты» → «Новый плейлист». Треки добавляются через ⋮ рядом с песней.'],
+    ['Лайки или плейлист не сохраняются', 'Подождите пару секунд после действия и проверьте интернет. Затем обновите страницу: если пропало, отправьте жалобу.'],
+    ['Не вижу плейлист другого человека', 'Плейлисты авторов видны на их страницах. Если автор заблокирован или удалил плейлист, он недоступен.']]],
+  ['Чарты и статистика', 'list', [
+    ['Чарты пустые', 'Чарты строятся по прослушиваниям. Послушайте несколько песен и обновите страницу. Если пусто и после этого, напишите Команде.'],
+    ['Где моя статистика', 'Статистика у исполнителей: Профиль → ⋯ → О себе, фон и статистика. Она показывает прослушивания за 30 дней.'],
+    ['Итоги года пустые', 'Они считаются по вашим прослушиваниям за текущий год. Включите несколько треков, и они появятся.']]],
+  ['Данные и безопасность', 'shield', [
+    ['Кто видит мою почту', 'Никто, кроме Команды. Другим пользователям почта не показывается.'],
+    ['Где политика и условия', 'Профиль → ⋯ → Конфиденциальность и документы.'],
+    ['Как пожаловаться на трек или пользователя', 'Нажмите ⋮ рядом с треком и выберите жалобу. Для вопроса про пользователя напишите Команде здесь.']]]
+];
+const hBtn = (k, t, i) => `<button class="sheet-item" data-h="${k}">${ic(i || 'list')}${esc(t)}</button>`;
+function helpSheet(){
+  openSheet(`<h3>Чем помочь?</h3><p class="muted" style="font-size:13px;margin-bottom:8px">Выберите тему. Если ответ не поможет, сможете написать Команде.</p>${HELP.map((c, i) => hBtn(i, c[0], c[1])).join('')}${hBtn('o', 'Другое', 'plus')}`);
+  $$('#sheet [data-h]').forEach(b => b.onclick = () => b.dataset.h === 'o' ? helpWrite('Другое') : helpCat(+b.dataset.h));
+}
+function helpCat(i){
+  const c = HELP[i];
+  openSheet(`<h3>${esc(c[0])}</h3>${c[2].map((x, j) => hBtn(j, x[0])).join('')}<div class="row-btns"><button class="btn ghost" id="hBack">‹ Назад</button></div>`);
+  $$('#sheet [data-h]').forEach(b => b.onclick = () => helpAns(i, +b.dataset.h));
+  $('#hBack').onclick = helpSheet;
+}
+function helpAns(i, j){
+  const [q, a] = HELP[i][2][j];
+  openSheet(`<h3>${esc(q)}</h3><p style="font-size:14px;line-height:1.55;white-space:pre-wrap;margin:6px 0 14px">${esc(a)}</p>
+    <div class="row-btns"><button class="btn ghost" id="hBack">‹ Назад</button><button class="btn ghost" id="hOk">Помогло</button><button class="btn" id="hNo">Не помогло</button></div>`);
+  $('#hBack').onclick = () => helpCat(i); $('#hOk').onclick = () => { closeSheet(); toast('Рады, что получилось'); };
+  $('#hNo').onclick = () => helpWrite(HELP[i][0] + ': ' + q);
+}
+function helpWrite(subject){
+  openSheet(`<h3>Написать Команде</h3><p class="muted" style="font-size:13px;margin-bottom:8px">Тема: ${esc(subject)}</p>
+    <div class="field"><label>Что случилось?</label><textarea id="hText" maxlength="600" rows="4" placeholder="Опишите проблему и что уже пробовали"></textarea></div>
+    <div class="err" id="sErr"></div><div class="row-btns"><button class="btn ghost" id="hCancel">Отмена</button><button class="btn" id="hSend">Отправить</button></div>`);
+  $('#hCancel').onclick = closeSheet;
+  $('#hSend').onclick = () => {
+    const text = $('#hText').value.trim();
+    if (text.length < 5) return $('#sErr').textContent = 'Опишите проблему (минимум 5 символов)';
+    if (tickets.filter(t => t.userId === me.id && Date.now() - t.created < 6e5).length >= 3) return $('#sErr').textContent = 'Слишком много обращений подряд. Подождите немного.';
+    tickets.push({ id: uid(), userId: me.id, login: me.login, name: me.name, type: 'other', subject: subject.slice(0, 60), text, created: Date.now(), status: 'new' });
+    saveTix(); closeSheet(); render(); toast('Жалоба отправлена Команде');
+  };
+}
+supportCardHtml = function(){
+  if (isTeam(me)) return '';
+  const mine = tickets.filter(t => t.userId === me.id).sort((a, b) => b.created - a.created);
+  return `<div class="setcard"><h3>Помощь и поддержка</h3>
+    <p class="muted" style="font-size:13px">Выберите свою проблему: покажем готовый ответ. Если не поможет, можно отправить жалобу Команде. Её увидят только люди с ролью «Команда».</p>
+    <div class="actions" style="margin:0"><button class="btn" id="helpBtn">${ic('list')} Нужна помощь</button><button class="btn ghost" id="newTixP">${ic('plus')} Идея или вопрос</button></div>
+    ${mine.length ? `<div class="adm-h" style="margin-top:16px">Мои обращения</div>${mine.slice(0, 10).map(t => tixHtml(t, false)).join('')}` : ''}</div>`;
+};
+function storageInfo(run){
+  openSheet(`<h3>Что такое Storage?</h3>
+    <p style="font-size:14px;line-height:1.55;margin:6px 0 10px"><b>Storage</b> — это файловое хранилище сайта, как папка в облаке. В нём лежат аудио, а также могут лежать картинки.</p>
+    <p style="font-size:14px;line-height:1.55;margin:0 0 10px">Сейчас часть аватарок, баннеров и обложек хранится прямо в базе данных в виде длинного текста. Из-за этого сайт каждый раз скачивает много лишних данных и медленнее открывается.</p>
+    <p style="font-size:14px;line-height:1.55;margin:0 0 10px">Перенос кладёт эти картинки в Storage отдельными файлами, а в базе остаются только ссылки. Внешне ничего не изменится, но сайт станет быстрее и будет меньше тратить трафик.</p>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">Пока идёт перенос, не закрывайте страницу. Его можно запускать повторно.</p>
+    <div class="row-btns"><button class="btn ghost" id="stNo">Отмена</button><button class="btn" id="stGo">Перенести картинки</button></div>`);
+  $('#stNo').onclick = closeSheet; $('#stGo').onclick = () => { closeSheet(); run(); };
+}
 </script>
 </body>
 </html>
