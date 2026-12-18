@@ -967,7 +967,7 @@ $('#uploadTop').onclick = chooseFiles;
 
 /* ---------- rendering ---------- */
 function setNav(){
-  const key = view === 'pl' ? 'playlists' : (view === 'album' || view === 'singles') ? 'home' : view;
+  const key = view === 'pl' ? 'playlists' : view === 'album' ? 'home' : view;
   $$('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === key));
 }
 function renderAvatar(el, big){
@@ -1025,11 +1025,10 @@ function render(){
           <button class="card" data-nav="liked"><div class="cover" style="background-image:linear-gradient(135deg,#d8d8d8,#6a6a70)">${ic('heart')}</div><b>Любимые</b><span>${liked.length} ${plural(liked.length)}</span></button>
           ${playlists.slice(0,5).map(p => plCard(p)).join('')}</div>`;
       }
-      const albs = allAlbums(), inAlb = new Set(albs.flatMap(x => albumTracks(x.a).map(t => t.id)));
-      const singles = sorted.filter(t => !inAlb.has(t.id));
-      const singCard = singles.length ? `<button class="card" data-nav="singles"><div class="cover" style="background-image:linear-gradient(135deg,#9a9a9f,#4a4a50)">${ic('note')}</div><b>Без альбома</b><span>${singles.length} ${plural(singles.length)}</span></button>` : '';
-      html += `<h2>Альбомы</h2>` + (albs.length || singles.length ? `<div class="grid">${albs.map(albumCard).join('')}${singCard}</div>`
-        : `<p class="muted">Пока нет альбомов${canUpload() ? ' — нажмите «Создать альбом» и соберите свои песни в одном месте' : ''}.</p>`);
+      const albs = allAlbums();
+      html += `<h2>Альбомы</h2>` + (albs.length ? `<div class="grid">${albs.map(albumCard).join('')}</div>`
+        : `<p class="muted">Пока нет альбомов${canUpload() ? ' — нажмите «Создать альбом» и соберите свои песни в одном месте' : ''}.</p>`)
+        + `<p class="muted" style="margin-top:16px;font-size:13px">Песни без альбома можно найти через «Поиск».</p>`;
       html += canUpload() ? `<div style="height:10px"></div>` + dropZone() : '';
     }
   }
@@ -1081,14 +1080,6 @@ function render(){
 
   else if (view === 'album'){
     html = albumViewHtml(viewArg);
-  }
-
-  else if (view === 'singles'){
-    const inAlb = new Set(allAlbums().flatMap(x => albumTracks(x.a).map(t => t.id)));
-    const list = sorted.filter(t => !inAlb.has(t.id)); curList = list.map(t => t.id);
-    html = `<div class="actions" style="margin-top:12px"><button class="btn ghost" data-nav="home">‹ Назад</button></div>
-      <h1 style="padding:10px 0 4px">Без альбома</h1><p class="muted" style="margin-bottom:10px">Песни, которые авторы ещё не добавили в альбомы</p>`
-      + (list.length ? `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button></div>` + rowsHtml(list) : `<div class="drop"><p>Все песни уже разложены по альбомам</p></div>`);
   }
 
   c.innerHTML = html;
