@@ -1059,6 +1059,7 @@ const dbPut = async (t, silent) => {
   const row = { title: t.title, artist: t.artist, owner: t.owner, audio_url: t.url, audio_path: t.path || null,
     cover: t.cover || '', duration: t.duration || 0, lyrics: t.lyrics || null, added: t.added || Date.now() };
   if (S3.has.hash) row.file_hash = t.hash || null;
+  if (t.publishAt !== undefined) row.publish_at = t.publishAt || null;
   let r;
   if (tracks.some(x => x.id === t.id)){
     r = await SB.from('a1_tracks').update(row).eq('id', t.id).select('id');
@@ -3365,11 +3366,11 @@ const rowToUser = r => Object.assign({ id: r.id, login: r.login, role: r.role, m
 const userRow = u => { const { id, login, role, main, blocked, created, salt, pw, email, phone, albums, ...rest } = u;
   if (!useAT) rest.albums = albums || [];
   return { id, role, blocked: blocked || null, data: Object.assign(rest, { email: email ? { mask: email.mask } : null }) }; };
-const rowToTrack = r => ({ id: r.id, title: r.title, artist: r.artist, owner: r.owner, url: r.audio_url, path: r.audio_path, cover: r.cover || '', duration: r.duration || 0, lyrics: r.lyrics || undefined, added: Number(r.added) || 0, hash: r.file_hash || '' });
+const rowToTrack = r => ({ id: r.id, title: r.title, artist: r.artist, owner: r.owner, url: r.audio_url, path: r.audio_path, cover: r.cover || '', duration: r.duration || 0, lyrics: r.lyrics || undefined, added: Number(r.added) || 0, hash: r.file_hash || '', publishAt: r.publish_at != null ? Number(r.publish_at) || 0 : undefined });
 async function loadAll(){
   const [p, t, d, al, sb, st] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*').neq('kind', 'hist'), SB.from('a1_albums').select('*'), SB.from('a1_subs').select('*'), SB.from('a1_site').select('*').eq('id', 'main').maybeSingle()]);
   if (p.error || t.error){ toast('Нет связи с базой данных'); return false; }
-  users = p.data.map(rowToUser); tracks = t.data.map(rowToTrack);
+  users = p.data.map(rowToUser); tracks = t.data.map(rowToTrack).filter(x => !x.publishAt || x.publishAt <= Date.now() || x.owner === (me && me.id) || (me && isStaff(me)));
   const dd = d.data || []; requests = dd.filter(x => x.kind === 'req').map(x => x.data); tickets = dd.filter(x => x.kind === 'tix').map(x => x.data);
   subErr = sb.error ? (sb.error.message || 'ошибка') : '';
   submissions = sb.error ? [] : (sb.data || []).map(r => r.data);
@@ -3919,7 +3920,7 @@ function chartsHtml(){
   return `<h1 style="padding:14px 0 6px">Чарты</h1>
     <p class="muted" style="margin:0 0 12px;font-size:14px">Самое слушаемое на A1bekovMusic. Прослушивание засчитывается после 30 секунд.</p>
     <div class="pchips">${tabs.map(([v, l]) => `<button data-ctab="${v}" class="${d === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
-    + (!S3.has.plays ? `<div class="drop"><p>Чарты заработают после подключения базы${isTeam(me) ? ': выполните stage3.sql в Supabase' : '. Обратитесь к владельцу сайта'}.</p></div>`
+    + (!S3.has.plays ? `<div class="drop"><p>Чарты появятся, когда слушатели включат первые треки. Послушайте несколько песен до конца: прослушивание засчитывается после 30 секунд, и здесь сразу появится топ недели.</p></div>`
       : list.length ? `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button></div>` + rowsHtml(list, { cnt })
         + (arts.length ? `<h2>Топ исполнителей</h2>` + arts.map(x => `<div class="ucard" data-user="${x.u.id}" style="cursor:pointer;align-items:center">${avHtml(x.u)}<div class="grow"><b>${esc(x.u.name)}</b> <span class="muted">@${esc(x.u.login)}</span><div class="muted" style="font-size:12px;margin-top:2px">${fmtN(x.c)} ${x.c < 1000 ? plN(x.c, ['прослушивание', 'прослушивания', 'прослушиваний']) : 'прослушиваний'}</div></div></div>`).join('') : '')
         : `<div class="drop"><p>За этот период ещё нет прослушиваний</p></div>`);
@@ -4032,6 +4033,101 @@ async function s3Boot(){
   renderAuth('login');
 })();
 
+
+/* =========================================================
+   ЭТАП 4: статистика, итоги года, закреплённый трек и «О себе»,
+   отложенная публикация, значки, фон профиля, журнал действий.
+   Серверная часть — stage4.sql (выполнить один раз в Supabase).
+   ========================================================= */
+const BG4 = [['', 'Без фона'], ['linear-gradient(135deg,#22c55e55,#0ea5e955)', 'Море'], ['linear-gradient(135deg,#f9731655,#ec489955)', 'Закат'],
+  ['linear-gradient(135deg,#8b5cf655,#3b82f655)', 'Ночь'], ['linear-gradient(135deg,#ef444455,#22c55e55)', 'Ёлка']];
+const S4I = 'width:100%;box-sizing:border-box;background:transparent;border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:10px;color:inherit;font:inherit;margin:4px 0 10px';
+function badges4(u){
+  const own = tracks.filter(t => ownerOf(t) === u.id), pl = own.reduce((s, t) => s + (S3.counts[t.id] || 0), 0), fl = S3.fc[u.id] || 0, b = [];
+  if (own.length >= 1) b.push(['🎵', 'Первый трек']); if (own.length >= 10) b.push(['💿', '10 треков']);
+  if (pl >= 100) b.push(['🔥', '100 прослушиваний']); if (pl >= 1000) b.push(['🚀', '1000 прослушиваний']);
+  if (fl >= 10) b.push(['⭐', '10 подписчиков']); if (Date.now() - u.created > 365 * 864e5) b.push(['🎂', 'На сайте год']);
+  if (u.role === 'team') b.push(['🛡', 'Команда']);
+  return b;
+}
+const badgesHtml4 = u => { const b = badges4(u); return b.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">${b.map(x => `<span style="padding:4px 10px;border-radius:99px;background:rgba(127,127,127,.15);font-size:12px;font-weight:700">${x[0]} ${x[1]}</span>`).join('')}</div>` : ''; };
+
+const _uv4 = userViewHtml;
+userViewHtml = function(id){
+  let h = _uv4(id); const u = users.find(x => x.id === id); if (!u) return h;
+  const pt = u.pinned && byId(u.pinned), pin = pt && ownerOf(pt) === id ? pt : null, bg = (BG4[u.bg | 0] || [''])[0];
+  if (bg) h = h.replace('<div class="uprof">', `<div class="uprof" style="background:${bg};border-radius:20px;padding:16px">`);
+  const ex = (u.about ? `<p style="margin:10px 0;white-space:pre-wrap;word-break:break-word">${esc(u.about)}</p>` : '') + badgesHtml4(u) + (pin ? '<h2>Закреплённый трек</h2>' + rowsHtml([pin]) : '');
+  return h.replace('<h2>Загруженные треки</h2>', ex + '<h2>Загруженные треки</h2>');
+};
+
+const _ph4 = profileHtml;
+profileHtml = function(){
+  const own = tracks.filter(t => ownerOf(t) === me.id), opt = (t, sel) => `<option value="${t.id}"${sel ? ' selected' : ''}>${esc(t.title)}</option>`;
+  const sch = own.filter(t => t.publishAt > Date.now());
+  return _ph4() + `<div class="setcard" id="s4card"><h3>Профиль, значки и статистика</h3>
+    <label class="muted" style="font-size:13px">О себе</label><textarea id="s4about" maxlength="300" rows="3" style="${S4I}" placeholder="Расскажите о себе, добавьте ссылки">${esc(me.about || '')}</textarea>
+    ${own.length ? `<label class="muted" style="font-size:13px">Закреплённый трек</label><select id="s4pin" style="${S4I}"><option value="">Не закреплять</option>${own.map(t => opt(t, t.id === me.pinned)).join('')}</select>` : ''}
+    <label class="muted" style="font-size:13px">Фон профиля</label><select id="s4bg" style="${S4I}">${BG4.map((x, i) => `<option value="${i}"${(me.bg | 0) === i ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>
+    <div class="actions"><button class="btn" id="s4save">Сохранить</button><button class="btn ghost" id="s4year">🎄 Итоги года</button>${isTeam(me) ? '<button class="btn ghost" id="s4log">Журнал действий</button>' : ''}</div>
+    ${badgesHtml4(me)}
+    ${own.length ? `<h3>Отложенная публикация</h3><select id="s4tr" style="${S4I}">${own.map(t => opt(t)).join('')}</select><input id="s4dt" type="datetime-local" style="${S4I}">
+      <div class="actions"><button class="btn ghost" id="s4sch">Запланировать</button><button class="btn ghost" id="s4now">Опубликовать сразу</button></div>
+      ${sch.map(t => `<div class="kv"><span>${esc(t.title)}</span><span>${dt(t.publishAt)}</span></div>`).join('')}` : ''}
+    <div id="s4stats"></div></div>`;
+};
+const _bp4 = bindProfile;
+bindProfile = function(){
+  _bp4(); const g = id => document.getElementById(id);
+  if (g('s4save')) g('s4save').onclick = () => { me.about = g('s4about').value.trim().slice(0, 300) || undefined; me.pinned = (g('s4pin') && g('s4pin').value) || undefined; me.bg = +g('s4bg').value || 0; saveUsers(); toast('Сохранено'); render(); };
+  if (g('s4year')) g('s4year').onclick = s4Year;
+  if (g('s4log')) g('s4log').onclick = s4Log;
+  if (g('s4sch')) g('s4sch').onclick = () => s4Sched(true);
+  if (g('s4now')) g('s4now').onclick = () => s4Sched(false);
+  s4Stats();
+};
+async function s4Sched(on){
+  const t = byId($('#s4tr').value); if (!t) return; let v = 0;
+  if (on){ v = Date.parse($('#s4dt').value); if (!v || v <= Date.now()){ toast('Укажите время в будущем'); return; } }
+  const old = t.publishAt; t.publishAt = v;
+  try { await dbPut(t, true); toast(v ? 'Публикация запланирована' : 'Трек опубликован'); } catch (e) { t.publishAt = old; toast('Не сохранилось. Выполните stage4.sql в Supabase'); }
+  render();
+}
+async function s4Stats(){
+  const box = $('#s4stats'); if (!box || !SB || !S3.has.plays || !tracks.some(t => ownerOf(t) === me.id)) return;
+  const r = await SB.rpc('a1_artist_stats', { p_days: 30 }); if (!$('#s4stats')) return;
+  if (r.error || !r.data){ box.innerHTML = '<p class="muted">Статистика появится после выполнения stage4.sql</p>'; return; }
+  const d = r.data, map = {}; (d.days || []).forEach(x => map[x.d] = Number(x.c)); const arr = [];
+  for (let i = 29; i >= 0; i--) arr.push(map[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] || 0);
+  const mx = Math.max(1, ...arr), tot = arr.reduce((a, b) => a + b, 0);
+  box.innerHTML = `<h3>Статистика за 30 дней</h3><div class="muted" style="font-size:13px">${fmtN(tot)} прослушиваний · ${fmtN(Number(d.listeners) || 0)} слушателей</div>
+    <svg viewBox="0 0 300 60" style="width:100%;height:70px;margin:6px 0">${arr.map((v, i) => `<rect x="${i * 10 + 1}" y="${60 - v / mx * 56}" width="8" height="${v / mx * 56}" rx="2" fill="#22c55e"/>`).join('')}</svg>`
+    + (d.tracks || []).slice(0, 5).map(x => { const t = byId(x.id); return t ? `<div class="kv"><span>${esc(t.title)}</span><span>${fmtN(Number(x.c))}</span></div>` : ''; }).join('');
+}
+async function s4Year(){
+  const y = new Date().getFullYear(), r = await SB.rpc('a1_my_year', { p_year: y });
+  if (r.error){ toast('Итоги появятся после выполнения stage4.sql'); return; }
+  const rows = (r.data || []).map(x => ({ t: byId(x.track_id), c: Number(x.cnt) })).filter(x => x.t).sort((a, b) => b.c - a.c);
+  if (!rows.length){ openSheet(`<h2>Итоги ${y}</h2><p class="muted">Пока нет прослушиваний. Включите несколько треков, и итоги появятся.</p>`); return; }
+  const total = rows.reduce((s, x) => s + x.c, 0), min = Math.round(rows.reduce((s, x) => s + x.c * (x.t.duration || 180), 0) / 60), ar = {};
+  rows.forEach(x => { const o = ownerOf(x.t); ar[o] = (ar[o] || 0) + x.c; });
+  const top = Object.entries(ar).sort((a, b) => b[1] - a[1])[0], au = users.find(u => u.id === top[0]), k = (a, b) => `<div class="kv"><span>${a}</span><span style="text-align:right"><b>${b}</b></span></div>`;
+  openSheet(`<h2>🎄 Ваши итоги ${y}</h2>${k('Прослушиваний', fmtN(total))}${k('Минут музыки', fmtN(min))}${k('Любимый трек', esc(rows[0].t.title) + ' · ' + rows[0].c)}
+    ${k('Любимый исполнитель', esc(au ? au.name : rows[0].t.artist))}<h3>Топ-5 треков</h3>${rows.slice(0, 5).map((x, i) => k(`${i + 1}. ${esc(x.t.title)}`, x.c)).join('')}`);
+}
+async function s4Log(){
+  const r = await SB.from('a1_docs').select('data').eq('kind', 'hist').limit(500);
+  const ev = (r.data || []).map(x => x.data).filter(Boolean).sort((a, b) => b.at - a.at);
+  const row = e => { const u = users.find(x => x.id === e.userId); return [dt(e.at), u ? '@' + u.login : String(e.userId), HIST_T[e.type] || e.type || '', e.by ? '@' + e.by : '',
+    [e.old, e.new, e.reason].filter(v => typeof v === 'string' && !v.startsWith('data:')).join(' → ')]; };
+  openSheet(`<h2>Журнал действий</h2><div class="actions"><button class="btn ghost" id="s4csv">Экспорт CSV</button></div><div style="max-height:60vh;overflow:auto">`
+    + (ev.slice(0, 200).map(e => { const c = row(e); return `<div class="hist"><time>${esc(c[0])}</time><span>${esc(c[1])} · ${esc(c[2])}${c[3] ? ' · ' + esc(c[3]) : ''}${c[4] ? ' · ' + esc(c[4].slice(0, 80)) : ''}</span></div>`; }).join('') || '<p class="muted">Записей пока нет</p>') + '</div>');
+  $('#s4csv').onclick = () => {
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const blob = new Blob(['\ufeff' + ['Время;Пользователь;Действие;Кто;Детали', ...ev.map(e => row(e).map(q).join(';'))].join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'журнал.csv'; a.click();
+  };
+}
 </script>
 </body>
 </html>
