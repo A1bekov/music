@@ -854,6 +854,21 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 .fvis{position:absolute;left:0;right:0;bottom:0;width:100%;height:36%;pointer-events:none;opacity:.6}
 .hk{font-size:12px;color:var(--muted);line-height:1.9}
 .hk kbd{background:var(--panel2);border-radius:6px;padding:1px 6px;font-family:inherit;font-weight:700;color:var(--text)}
+
+/* ---------- этап 3 ---------- */
+.hs{display:grid;grid-auto-flow:column;grid-auto-columns:148px;gap:14px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.hs .card{scroll-snap-align:start;min-width:0;position:relative}
+.s3h{display:flex;align-items:center;gap:10px;margin:26px 0 12px}.s3h h2{margin:0;flex:1}
+.btn.sm{padding:7px 14px;font-size:13px}
+.btn.ghost.on{background:var(--a1);color:var(--bg)}
+.rk{position:absolute;left:22px;top:22px;z-index:1;background:rgba(0,0,0,.68);color:#fff;border-radius:8px;padding:1px 8px;font-weight:800;font-size:13px;font-style:normal}
+.snip{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.snip mark{background:color-mix(in srgb,var(--a1) 24%,transparent);color:var(--text);border-radius:3px;padding:0 2px}
+.pc{display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}.pc svg{font-size:.8em}
+.hist{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.hchip{display:inline-flex;align-items:center;background:var(--panel2);border-radius:999px;font-size:14px;overflow:hidden}
+.hchip button{padding:8px 6px 8px 14px;font-weight:600}.hchip button+button{padding:8px 12px 8px 4px;color:var(--muted);font-size:16px;line-height:1}
+.hchip button+button:hover{color:var(--text)}
 </style>
 </head>
 <body>
@@ -890,6 +905,8 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M19 6.400 17.600 5 12 10.600 6.400 5 5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6 5.6 4.2l2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM5.6 19.8 4.2 18.4l2.1-2.1 1.4 1.4zM18.4 4.2l1.4 1.4-2.1 2.1-1.4-1.4z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></symbol>
 </defs></svg>
 
 <div class="app">
@@ -897,6 +914,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
     <div class="logo"><i>♪</i>A1bekovMusic</div>
     <button class="nav-item" data-nav="home"><svg><use href="#i-home"/></svg>Главная</button>
     <button class="nav-item" data-nav="search"><svg><use href="#i-search"/></svg>Поиск</button>
+    <button class="nav-item" data-nav="charts"><svg><use href="#i-chart"/></svg>Чарты</button>
     <button class="nav-item" data-nav="playlists"><svg><use href="#i-lib"/></svg>Плейлисты</button>
     <button class="nav-item" data-nav="liked"><svg><use href="#i-heart"/></svg>Любимые</button>
     <button class="nav-item" data-nav="profile"><svg><use href="#i-user"/></svg>Профиль и настройки</button>
@@ -1040,6 +1058,7 @@ const dbPut = async (t, silent) => {
   if (t.blob) await putAudio(t);
   const row = { title: t.title, artist: t.artist, owner: t.owner, audio_url: t.url, audio_path: t.path || null,
     cover: t.cover || '', duration: t.duration || 0, lyrics: t.lyrics || null, added: t.added || Date.now() };
+  if (S3.has.hash) row.file_hash = t.hash || null;
   let r;
   if (tracks.some(x => x.id === t.id)){
     r = await SB.from('a1_tracks').update(row).eq('id', t.id).select('id');
@@ -1171,7 +1190,7 @@ function findDup(title, artist, dur, list, skipId){
 const strictDup = (title, artist, list) => { const nt = normT(title), na = normT(artist); return list.find(x => normT(x.title) === nt && normT(x.artist) === na); };
 function askMeta(file, i, n, def){
   return new Promise(res => {
-    let cover = '', done = false;
+    let cover = def.cover || '', done = false;
     const mods = isMod(me);
     openSheet(`<h3>Новый трек${n > 1 ? ` (${i} из ${n})` : ''}</h3>
       <p class="muted" style="font-size:13px;margin:0 0 10px;word-break:break-all">Файл: ${esc(file.name)}</p>
@@ -1200,6 +1219,7 @@ function askMeta(file, i, n, def){
       const c = $('#ntCov'); c.style.backgroundImage = `url(${safeUrl(cover)})`; c.innerHTML = ''; $('#ntClr').hidden = false;
     };
     $('#ntClr').onclick = () => { cover = ''; const c = $('#ntCov'); c.style.backgroundImage = ''; c.innerHTML = ic('note'); $('#ntClr').hidden = true; };
+    if (cover){ const c = $('#ntCov'); c.style.backgroundImage = `url(${safeUrl(cover)})`; c.innerHTML = ''; $('#ntClr').hidden = false; }
     $('#ntNo').onclick = () => finish(null);
     $('#ntOk').onclick = () => {
       const title = $('#ntTitle').value.trim(), artist = $('#ntArtist').value.trim();
@@ -1215,26 +1235,33 @@ async function addFiles(files){
   if (!canUpload()) return toast('Загрузка доступна только Исполнителям, администраторам, модераторам и Команде');
   const list = [...files].filter(f => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name));
   if (!list.length) return toast('Выберите аудиофайлы');
-  const fresh = await SB.from('a1_tracks').select('id,title,artist,duration,owner'), known = fresh.error ? tracks.slice() : fresh.data;
-  let pub = 0, sent = 0; const dups = [];
+  const known = await s3Known();
+  let pub = 0, sent = 0; const dups = [], hashDups = [], batchH = new Set();
   for (let i = 0; i < list.length; i++){
     const f = list[i];
+    toast('Проверяю файл…');
+    const hash = await s3Hash(f);
+    const hd = hash && (batchH.has(hash) ? { title: f.name } : s3HashDup(hash, known));
+    if (hd){ hashDups.push('«' + (hd.title || f.name) + '»'); continue; }
     const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
     let artist = '', title = base;
     const m = base.split(/\s[-–—]\s/);
     if (m.length >= 2){ artist = m[0].trim(); title = m.slice(1).join(' - ').trim(); }
-    const meta = await askMeta(f, i + 1, list.length, { title, artist });
+    const tg = await s3ReadTags(f); if (tg.title) title = tg.title; if (tg.artist) artist = tg.artist;
+    const meta = await askMeta(f, i + 1, list.length, { title, artist, cover: tg.cover || '' });
     if (!meta) continue;                       // «Пропустить» или окно закрыли
     toast('Загрузка…');
+    if (meta.cover && meta.cover.startsWith('data:')) meta.cover = await putImage(meta.cover, 'cover');
     const dur = await getDuration(f);
     const dup = strictDup(meta.title, meta.artist, known);
-    const t = { id: uid(), title: meta.title, artist: meta.artist, blob: f, cover: meta.cover || '', duration: dur, added: Date.now(), owner: me.id };
+    const t = { id: uid(), title: meta.title, artist: meta.artist, blob: f, cover: meta.cover || '', duration: dur, added: Date.now(), owner: me.id, hash };
+    if (hash) batchH.add(hash);
     try {
       if (!dup && isMod(me)){            // модераторы и Команда публикуют сразу
         await dbPut(t); tracks.push(t); known.push({ id: t.id, title: t.title, artist: t.artist, duration: dur, owner: me.id }); pub++; continue;
       }
       await putAudio(t);                 // остальные — в очередь модерации (совпадение названия и автора — тоже, с пометкой)
-      submissions.push({ id: t.id, userId: me.id, login: me.login, name: me.name, title: t.title, artist: t.artist, cover: t.cover, url: t.url, path: t.path, duration: dur,
+      submissions.push({ id: t.id, userId: me.id, login: me.login, name: me.name, title: t.title, artist: t.artist, cover: t.cover, url: t.url, path: t.path, duration: dur, hash: t.hash || '',
         created: Date.now(), status: 'pending', dup: dup ? { id: dup.id, title: dup.title, artist: dup.artist, owner: dup.owner || null } : null });
       sent++; if (dup) dups.push(t.title);
     } catch (e) {}
@@ -1248,6 +1275,7 @@ async function addFiles(files){
     }
   }
   const parts = [];
+  if (hashDups.length) parts.push(`Этот файл уже загружен в библиотеку: ${hashDups.join(', ')}`);
   if (dups.length) parts.push(`Трек уже есть в библиотеке: ${dups.map(x => '«' + x + '»').join(', ')}. Опубликовать его нельзя — запрос с данными об авторе отправлен модераторам`);
   const normal = sent - dups.length;
   if (normal > 0) parts.push(`Отправлено на модерацию: ${normal}`);
@@ -1283,7 +1311,7 @@ function rowsHtml(list, opts = {}){
   return `<div class="list-head"><span style="text-align:center">#</span><span>Название</span><span style="text-align:right">Время</span><span></span><span></span></div>` +
   list.map((t, i) => `
     <div class="row ${cur === t.id ? 'on' : ''} ${cur === t.id && !audio.paused ? 'playing' : ''}" data-id="${t.id}">
-      <div class="tcell">${coverHtml(t)}<div style="min-width:0"><div class="t-title">${esc(t.title)}</div><div class="t-art">${esc(t.artist)}</div></div></div>
+      <div class="tcell">${coverHtml(t)}<div style="min-width:0"><div class="t-title">${esc(t.title)}</div><div class="t-art">${esc(t.artist)}${playsLbl(t, opts.cnt ? (opts.cnt[t.id] || 0) : undefined)}</div>${opts.snip && opts.snip[t.id] ? `<div class="snip">${opts.snip[t.id]}</div>` : ''}</div></div>
       <div class="num"><span>${i+1}</span><div class="eq"><b></b><b></b><b></b></div></div>
       <div class="dur">${fmt(t.duration)}</div>
       <button class="icon-btn ${isLiked(t) ? 'on' : ''}" data-like="${t.id}">${ic(isLiked(t) ? 'heart' : 'heart-o')}</button>
@@ -1313,11 +1341,12 @@ function render(){
     curList = sorted.map(t => t.id);
     html = `<h1 style="padding-top:14px">${greeting()}, ${esc(profile.name)}</h1>
       ${tracks.length ? '' : `<p class="muted" style="margin-top:6px">${canUpload() ? 'Загрузите свои первые треки' : 'В библиотеке пока нет музыки'}</p>`}`;
-    html += maintNote() + mySubsHtml();
+    html += maintNote() + mySubsHtml() + s3Setup();
     if (!tracks.length) html += dropZone();
     else {
       const liked = tracks.filter(t => isLiked(t));
       html += `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>${canUpload() ? `<button class="btn ghost" id="addMore">${ic('plus')} Добавить треки</button><button class="btn ghost" id="newAlb">${ic('plus')} Создать плейлист</button>` : ''}</div>`;
+      html += s3HomeBlocks();
       if (playlists.length || liked.length){
         html += `<h2>Ваши подборки</h2><div class="grid">
           <button class="card" data-nav="liked"><div class="cover" style="background-image:linear-gradient(135deg,#d8d8d8,#6a6a70)">${ic('heart')}</div><b>Любимые</b><span>${liked.length} ${plural(liked.length)}</span></button>
@@ -1335,7 +1364,7 @@ function render(){
 
   else if (view === 'search'){
     html = `<h1 style="padding:14px 0 16px">Поиск</h1>
-      <label class="search">${ic('search')}<input id="q" placeholder="Трек или исполнитель" autocomplete="off"></label>
+      <label class="search">${ic('search')}<input id="q" placeholder="Трек, исполнитель или слова из песни" autocomplete="off"></label>
       <div id="results" style="margin-top:18px"></div>`;
   }
 
@@ -1346,7 +1375,7 @@ function render(){
       <div class="grid" style="margin-top:16px">
         <button class="card" data-nav="liked"><div class="cover" style="background-image:linear-gradient(135deg,#d8d8d8,#6a6a70)">${ic('heart')}</div><b>Любимые</b><span>${liked.length} ${plural(liked.length)}</span></button>
         ${playlists.map(plCard).join('')}
-      </div>` + (allAlbums().length ? `<h2>Плейлисты авторов</h2><div class="grid">${allAlbums().map(albumCard).join('')}</div>` : '');
+      </div>` + (allAlbums().length ? `<h2>Плейлисты авторов</h2><div class="grid">${allAlbums().map(albumCard).join('')}</div>` : '') + s3FollowsSection();
   }
 
   else if (view === 'liked' || view === 'pl'){
@@ -1364,6 +1393,10 @@ function render(){
       <div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>
       ${view === 'pl' ? `<button class="btn ghost" id="plAdd">${ic('plus')} Добавить треки</button>${canUpload() ? `<button class="btn" id="plPub">${ic('up')} Опубликовать для всех</button>` : ''}<button class="icon-btn" id="plMenu">${ic('more')}</button>` : ''}</div>`;
     html += list.length ? rowsHtml(list) : `<div class="drop" style="margin-top:20px"><p>${view === 'liked' ? 'Нажмите на сердечко у трека, чтобы он появился здесь' : 'В плейлисте пока пусто'}</p></div>`;
+  }
+
+  else if (view === 'charts'){
+    html = chartsHtml();
   }
 
   else if (view === 'profile'){
@@ -1422,7 +1455,7 @@ function albumViewHtml(id){
   return back + `<div class="hero">${coverHtml({ id: a.id, cover: albumCover(a) })}<div class="meta"><small>Плейлист автора</small><h1>${esc(a.name)}</h1>
     <div class="muted"><button class="lnk" data-user="${u.id}" style="color:inherit">${esc(u.name)}</button> • ${list.length} ${plural(list.length)}${total ? ', ' + Math.round(total / 60) + ' мин' : ''}</div></div></div>
     <div class="actions">${list.length ? `<button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>` : ''}
-    ${canManageAlbum(u) ? `<button class="btn ghost" id="albEdit">${ic('edit')} Изменить плейлист</button><button class="btn danger" id="albDel">${ic('trash')} Удалить плейлист</button>` : ''}</div>`
+    <button class="btn ghost" data-share="album:${a.id}">${ic('share')} Поделиться</button>${canManageAlbum(u) ? `<button class="btn ghost" id="albEdit">${ic('edit')} Изменить плейлист</button><button class="btn danger" id="albDel">${ic('trash')} Удалить плейлист</button>` : ''}</div>`
     + (list.length ? rowsHtml(list) : `<div class="drop"><p>В плейлисте пока нет песен</p></div>`);
 }
 function albumSheet(id){
@@ -1492,7 +1525,7 @@ function bind(){
   const c = $('#content');
   c.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => go(b.dataset.nav));
   c.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => go('pl', b.dataset.pl));
-  bindRows(c); bindUsers(c); bindAlbums(c);
+  bindRows(c); bindUsers(c); bindAlbums(c); s3Bind(c);
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   on('#uBack', () => go(navPrev.v || 'home', navPrev.a));
   const homeAll = () => view === 'home' ? sorted0().map(t => t.id) : curList;
@@ -1515,24 +1548,7 @@ function bind(){
     ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
     drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
   }
-  if (view === 'search'){
-    const q = $('#q'); const res = $('#results');
-    const run = () => {
-      const s = q.value.trim().toLowerCase();
-      if (!s){ res.innerHTML = `<p class="muted">Начните вводить, чтобы найти трек в библиотеке.</p>`; curList = []; return; }
-      const found = tracks.filter(t => t.title.toLowerCase().startsWith(s) || t.artist.toLowerCase().startsWith(s));
-      curList = found.map(t => t.id);
-      const ppl = peopleHtml(s);
-      const albF = allAlbums().filter(x => x.a.name.toLowerCase().includes(s));
-      res.innerHTML = (found.length ? '<h2 style="margin-top:0">Треки</h2>' + rowsHtml(found) : '')
-        + (albF.length ? '<h2>Плейлисты авторов</h2><div class="grid">' + albF.map(albumCard).join('') + '</div>' : '')
-        + (ppl.perf ? '<h2>Исполнители</h2>' + ppl.perf : '')
-        + (ppl.other ? '<h2>Пользователи</h2>' + ppl.other : '')
-        || `<p class="muted">Ничего не найдено</p>`;
-      fixRowOrder(); bindRows(res); bindUsers(res); bindAlbums(res); updateUI();
-    };
-    q.oninput = run; run(); if (matchMedia('(min-width:821px)').matches) q.focus();
-  }
+  if (view === 'search') s3BindSearch();
   if (view === 'profile') bindProfile();
   if (view === 'admin') bindAdmin();
 }
@@ -1568,7 +1584,7 @@ function parseRoute(){
   if (k === 'playlist' && a) return { v: 'album', a };
   if (k === 'user' && a) return { v: 'user', a };
   if (k === 'pl' && a) return { v: 'pl', a };
-  if (['home', 'search', 'liked', 'playlists', 'profile', 'admin'].includes(k)) return { v: k, a: null };
+  if (['home', 'search', 'liked', 'playlists', 'profile', 'admin', 'charts'].includes(k)) return { v: k, a: null };
   return { v: 'home', a: null };
 }
 function routeValid(r){
@@ -1640,8 +1656,8 @@ function userViewHtml(id){
   return back + ubn + `<div class="uprof">${av}<div style="min-width:0"><small class="muted" style="font-weight:700;font-size:13px">Профиль</small>
     <h1 style="margin:6px 0 4px;word-break:break-word">${esc(u.name)}</h1>
     <div class="muted">@${esc(u.login)}<span class="role ${u.role}">${ROLE[u.role]}</span>${u.blocked ? '<span class="tag-blk">Заблокирован</span>' : ''}</div>
-    <div class="muted" style="margin-top:6px;font-size:13px">${list.length} ${plural(list.length)} · на сервисе с ${new Date(u.created).toLocaleDateString('ru-RU')}</div></div></div>
-    ${(list.length || (me && me.id === id)) ? `<div class="actions">${list.length ? `<button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>` : ''}${me && me.id === id ? `<button class="btn ghost" data-nav="profile">${ic('edit')} Настройки профиля</button>` : ''}</div>` : ''}
+    <div class="muted" style="margin-top:6px;font-size:13px">${list.length} ${plural(list.length)}${s3UserStats(u, list)} · на сервисе с ${new Date(u.created).toLocaleDateString('ru-RU')}</div></div></div>
+    ${s3UserActions(u)}${(list.length || (me && me.id === id)) ? `<div class="actions">${list.length ? `<button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>` : ''}${me && me.id === id ? `<button class="btn ghost" data-nav="profile">${ic('edit')} Настройки профиля</button>` : ''}</div>` : ''}
     ${isTeam(me) ? `<div class="setcard" id="teamInfo"><h3>Служебная информация · только Команда</h3><p class="muted">Загрузка…</p></div>` : ''}
     ${userAlbumsHtml(u)}
     <h2>Загруженные треки</h2>` + (list.length ? rowsHtml(list) : `<div class="drop"><p>Этот пользователь пока ничего не загрузил</p></div>`);
@@ -1787,7 +1803,7 @@ function trackMenu(id){
   ];
   if (users.some(u => u.id === ownerOf(t))) items.push({ label: 'Профиль автора', icon: 'user', fn: () => openUser(ownerOf(t)) });
   items.splice(2, 0, { label: 'Играть следующим', icon: 'plus', fn: () => playNextTrack(id) }, { label: 'Добавить в очередь', icon: 'queue', fn: () => addToQueue(id) });
-  items.push({ label: 'Скопировать ссылку', icon: 'list', fn: () => copyLink('/track/' + id) });
+  items.push({ label: 'Поделиться', icon: 'share', fn: () => s3ShareKey('track:' + id) });
   items.push({ label: 'Пожаловаться', icon: 'shield', fn: () => reportTrack(id) });
   if (view === 'album'){ const ax = findAlbum(viewArg); if (ax && canManageAlbum(ax.u)){
       const mv = d => () => { const ids = ax.a.ids, i = ids.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; saveUsers(); render(); };
@@ -3051,7 +3067,7 @@ async function finalizeSubs(){            // автор докладывает �
   for (const x of submissions){
     if (x.userId !== me.id || x.status !== 'approved' || x.published) continue;
     if (tracks.some(t => t.id === x.id)){ x.published = true; ch = true; continue; }
-    try { const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: x.cover || '', duration: x.duration || 0, added: Date.now() };
+    try { const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: x.cover || '', duration: x.duration || 0, added: Date.now(), hash: x.hash || '' };
       await dbPut(t, true); tracks.push(t); x.published = true; ch = true; } catch (e) {}
   }
   if (ch){ await saveSubs(); render(); }
@@ -3062,7 +3078,7 @@ async function approveSub(id){
   x.status = 'approved'; x.by = me.login; x.decided = Date.now(); x.seen = false; x.published = false;
   const r = await saveSubs();
   if (!r.ok){ x.status = 'pending'; delete x.by; delete x.decided; render(); return; }      // решение не записалось — заявка остаётся в очереди
-  const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: x.cover || '', duration: x.duration || 0, added: Date.now() };
+  const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: x.cover || '', duration: x.duration || 0, added: Date.now(), hash: x.hash || '' };
   try { await dbPut(t, true); x.published = true; if (!tracks.some(v => v.id === t.id)) tracks.push(t); await saveSubs(); toast('Трек принят и опубликован'); }
   catch (e) { toast('Принято: трек появится на сайте, как только автор откроет его'); }
   render();
@@ -3349,7 +3365,7 @@ const rowToUser = r => Object.assign({ id: r.id, login: r.login, role: r.role, m
 const userRow = u => { const { id, login, role, main, blocked, created, salt, pw, email, phone, albums, ...rest } = u;
   if (!useAT) rest.albums = albums || [];
   return { id, role, blocked: blocked || null, data: Object.assign(rest, { email: email ? { mask: email.mask } : null }) }; };
-const rowToTrack = r => ({ id: r.id, title: r.title, artist: r.artist, owner: r.owner, url: r.audio_url, path: r.audio_path, cover: r.cover || '', duration: r.duration || 0, lyrics: r.lyrics || undefined, added: Number(r.added) || 0 });
+const rowToTrack = r => ({ id: r.id, title: r.title, artist: r.artist, owner: r.owner, url: r.audio_url, path: r.audio_path, cover: r.cover || '', duration: r.duration || 0, lyrics: r.lyrics || undefined, added: Number(r.added) || 0, hash: r.file_hash || '' });
 async function loadAll(){
   const [p, t, d, al, sb, st] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*').neq('kind', 'hist'), SB.from('a1_albums').select('*'), SB.from('a1_subs').select('*'), SB.from('a1_site').select('*').eq('id', 'main').maybeSingle()]);
   if (p.error || t.error){ toast('Нет связи с базой данных'); return false; }
@@ -3626,6 +3642,385 @@ async function offerImport(){
     closeSheet(); render(); toast(n === list.length ? `Перенесено треков: ${n}` : `Перенесено ${n} из ${list.length}. Откройте сайт ещё раз, чтобы докачать остальные`);
   };
 }
+/* =========================================================
+   ЭТАП 3: поиск по тексту, история поиска, ID3-теги, дубли по хешу файла,
+   подписки, счётчик прослушиваний, «недавно слушали», чарты, «Для вас», «Поделиться».
+   Серверная часть — файл stage3.sql (выполнить один раз в Supabase → SQL Editor).
+   ========================================================= */
+const S3 = { has: { hash: false, plays: false, follows: false }, loaded: false, counts: {}, my: [], follows: new Set(), fc: {},
+  lists: {}, chart: {}, ctab: 7, ready: Promise.resolve(), sig: '', pl: { id: null, acc: 0, last: 0, done: false } };
+const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(',0', '') + ' млн'
+  : n >= 1000 ? (n >= 1e4 ? String(Math.round(n / 1000)) : (n / 1000).toFixed(1).replace('.', ',').replace(',0', '')) + ' тыс.' : String(n);
+const plN = (n, f) => { const m = n % 10, h = n % 100; return h > 10 && h < 15 ? f[2] : m === 1 ? f[0] : m > 1 && m < 5 ? f[1] : f[2]; };
+const playsLbl = (t, c) => { const n = c != null ? c : S3.counts[t.id]; return n ? ` · <span class="pc">${ic('play')}${fmtN(n)}</span>` : ''; };
+
+/* ---------- поиск по названию, автору и тексту песни ---------- */
+const sN = s => String(s || '').toLowerCase().replace(/ё/g, 'е').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+const KB_EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,./`", KB_RU = 'йцукенгшщзхъфывапролджэячсмитьбю.ё';
+const swapKb = s => [...s.toLowerCase()].map(c => { const i = KB_EN.indexOf(c); if (i >= 0) return KB_RU[i]; const j = KB_RU.indexOf(c); return j >= 0 ? KB_EN[j] : c; }).join('');
+let _sIdx = null, _sIdxSig = '';
+function sIndex(){
+  const sig = tracks.length + ':' + tracks.reduce((a, t) => a + (t.lyrics ? t.lyrics.length : 0) + t.title.length + t.artist.length, 0);
+  if (_sIdx && _sIdxSig === sig) return _sIdx;
+  _sIdx = tracks.map(t => ({ t, ti: sN(t.title), ar: sN(t.artist), ly: (Array.isArray(t.lyrics) ? t.lyrics : []).map(l => { const raw = String((l && l.s) || ''); return { raw, n: sN(raw) }; }).filter(l => l.n) }));
+  _sIdxSig = sig; return _sIdx;
+}
+const reEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/е/g, '[её]');
+function s3Find(query){
+  const tok = sN(query).split(' ').filter(Boolean); if (!tok.length) return { list: [], snip: {} };
+  const phrase = tok.join(' '), out = [], snip = {};
+  const hlTok = tok.filter(w => w.length > 1), re = new RegExp('(' + (hlTok.length ? hlTok : tok).map(reEsc).join('|') + ')', 'gi');
+  const hl = raw => raw.split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('');
+  for (const e of sIndex()){
+    let score = 0, ok = true, lyr = -1;
+    for (const w of tok){
+      let s = 0;
+      if (e.ti === w) s = 12; else if (e.ti.startsWith(w)) s = 9; else if (e.ti.includes(' ' + w)) s = 7; else if (e.ti.includes(w)) s = 5;
+      if (e.ar === w) s = Math.max(s, 10); else if (e.ar.startsWith(w)) s = Math.max(s, 8); else if (e.ar.includes(w)) s = Math.max(s, 4);
+      if (!s && w.length >= 3){
+        const li = e.ly.findIndex(l => l.n.includes(w));
+        if (li >= 0){ s = 1; if (lyr < 0) lyr = li; }
+      }
+      if (!s){ ok = false; break; } score += s;
+    }
+    if (!ok) continue;
+    if (lyr >= 0 && tok.length > 1){                    // вся фраза в одной строке текста — выше в выдаче
+      const pi = e.ly.findIndex(l => l.n.includes(phrase)); if (pi >= 0){ lyr = pi; score += 6; }
+    }
+    if (lyr >= 0) snip[e.t.id] = hl(e.ly[lyr].raw);
+    out.push({ t: e.t, score: score + Math.min(3, Math.log1p(S3.counts[e.t.id] || 0) / 3) });
+  }
+  out.sort((a, b) => b.score - a.score);
+  return { list: out.slice(0, 80).map(x => x.t), snip };
+}
+
+/* ---------- история поиска ---------- */
+const HK = () => 'a1_sh_' + (me ? me.id : '');
+const s3Hist = () => lsGet(HK(), []).filter(x => typeof x === 'string');
+function s3HistAdd(v){
+  v = String(v || '').trim().slice(0, 60); if (v.length < 2 || !me) return;
+  const n = sN(v), h = s3Hist().filter(x => sN(x) !== n); h.unshift(v); lsSet(HK(), h.slice(0, 10));
+}
+function s3HistHtml(){
+  const h = s3Hist();
+  const top = S3.has.plays ? s3ChartIds(7).slice(0, 5).map(byId).filter(Boolean) : [];
+  return (h.length ? `<div class="s3h" style="margin-top:0"><h2 style="font-size:16px">Недавние запросы</h2><button class="btn ghost sm" id="hClr">Очистить</button></div>
+      <div class="hist">${h.map((x, i) => `<div class="hchip"><button data-h="${i}">${esc(x)}</button><button data-hx="${i}" aria-label="Удалить из истории">×</button></div>`).join('')}</div>`
+    : `<p class="muted">Начните вводить, чтобы найти трек. Ищем по названию, автору и словам из песни.</p>`)
+    + (top.length ? (S3.lists.srch = top.map(t => t.id), `<div class="s3h"><h2 style="font-size:16px">Сейчас популярно</h2></div><div class="hs">${top.map((t, i) => tcard(t, 'srch', i + 1)).join('')}</div>`) : '');
+}
+function s3BindSearch(){
+  const q = $('#q'), res = $('#results');
+  const showHist = () => {
+    res.innerHTML = s3HistHtml(); curList = []; s3Bind(res);
+    res.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { q.value = s3Hist()[+b.dataset.h] || ''; run(); q.focus(); });
+    res.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { const h = s3Hist(); h.splice(+b.dataset.hx, 1); lsSet(HK(), h); showHist(); });
+    const c = $('#hClr'); if (c) c.onclick = () => { lsSet(HK(), []); showHist(); };
+    updateUI();
+  };
+  const run = () => {
+    const raw = q.value.trim();
+    if (!raw) return showHist();
+    let r = s3Find(raw), used = raw;
+    if (!r.list.length){ const sw = swapKb(raw); if (sw !== raw.toLowerCase()){ const r2 = s3Find(sw); if (r2.list.length){ r = r2; used = sw; } } }
+    const s = used.toLowerCase();
+    curList = r.list.map(t => t.id);
+    const ppl = peopleHtml(s), albF = allAlbums().filter(x => sN(x.a.name).includes(sN(used)));
+    res.innerHTML = (used !== raw ? `<p class="muted" style="margin:0 0 8px">Показаны результаты для «${esc(used)}» — похоже, раскладка клавиатуры была другой</p>` : '')
+      + (r.list.length ? '<h2 style="margin-top:0">Треки</h2>' + rowsHtml(r.list, { snip: r.snip }) : '')
+      + (albF.length ? '<h2>Плейлисты авторов</h2><div class="grid">' + albF.map(albumCard).join('') + '</div>' : '')
+      + (ppl.perf ? '<h2>Исполнители</h2>' + ppl.perf : '')
+      + (ppl.other ? '<h2>Пользователи</h2>' + ppl.other : '')
+      || `<p class="muted">Ничего не найдено. Проверьте написание или попробуйте слово из песни.</p>`;
+    fixRowOrder(); bindRows(res); bindUsers(res); bindAlbums(res); updateUI();
+  };
+  q.oninput = run;
+  q.onkeydown = e => { if (e.key === 'Enter') s3HistAdd(q.value); };
+  q.onblur = () => { if (res.querySelector('.row, .ucard, .card')) s3HistAdd(q.value); };
+  res.addEventListener('click', e => { if (q.value.trim() && e.target.closest('.row, .ucard, .card')) s3HistAdd(q.value); }, true);
+  run(); if (matchMedia('(min-width:821px)').matches) q.focus();
+}
+
+/* ---------- ID3-теги: название, автор и обложка из файла ---------- */
+let _jsmt = null;
+function s3Lib(){
+  return _jsmt || (_jsmt = new Promise(res => {
+    if (window.jsmediatags) return res(window.jsmediatags);
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js';
+    s.onload = () => res(window.jsmediatags || null); s.onerror = () => res(null); document.head.appendChild(s);
+    setTimeout(() => res(window.jsmediatags || null), 6000);
+  }));
+}
+function s3Fix(v){                                      // старые теги ID3v1 часто в cp1251 и читаются «кракозябрами»
+  v = String(v || '').replace(/\u0000/g, '').trim();
+  if (/^[\u0000-\u00ff]+$/.test(v) && /[\u00c0-\u00ff]{3,}/.test(v)){
+    try { const d = new TextDecoder('windows-1251').decode(Uint8Array.from(v, c => c.charCodeAt(0))); if (/[А-Яа-яЁё]/.test(d)) return d.trim(); } catch (e) {}
+  }
+  return v.slice(0, 120);
+}
+function s3CoverData(blob){
+  return new Promise(res => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => { const s = Math.min(img.width, img.height); if (!s){ URL.revokeObjectURL(url); return res(''); }
+      const c = document.createElement('canvas'); c.width = c.height = 400;
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 400, 400);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .85)); };
+    img.onerror = () => { URL.revokeObjectURL(url); res(''); }; img.src = url;
+  });
+}
+async function s3ReadTags(file){
+  try {
+    const lib = await s3Lib(); if (!lib) return {};
+    const tag = await new Promise(res => {
+      let done = false; const f = v => { if (!done){ done = true; res(v); } };
+      try { lib.read(file, { onSuccess: r => f(r.tags || {}), onError: () => f({}) }); } catch (e) { f({}); }
+      setTimeout(() => f({}), 5000);
+    });
+    const out = { title: s3Fix(tag.title), artist: s3Fix(tag.artist) };
+    if (tag.picture && tag.picture.data && tag.picture.data.length){
+      out.cover = await s3CoverData(new Blob([new Uint8Array(tag.picture.data)], { type: tag.picture.format || 'image/jpeg' }));
+    }
+    return out;
+  } catch (e) { return {}; }
+}
+
+/* ---------- дубли по хешу файла (SHA-256) ---------- */
+async function s3HashBuf(buf){
+  if (window.crypto && crypto.subtle) return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)));
+  return hex(sha256(new Uint8Array(buf)));
+}
+async function s3Hash(file){ try { return await s3HashBuf(await file.arrayBuffer()); } catch (e) { return ''; } }
+async function s3Probe(){
+  try { const r = await SB.from('a1_tracks').select('file_hash').limit(1); S3.has.hash = !r.error; } catch (e) { S3.has.hash = false; }
+}
+async function s3Known(){
+  await S3.ready;
+  let r = S3.has.hash ? await SB.from('a1_tracks').select('id,title,artist,duration,owner,file_hash') : { error: 1 };
+  if (r.error) r = await SB.from('a1_tracks').select('id,title,artist,duration,owner');
+  return r.error ? tracks.map(t => Object.assign({}, t, { file_hash: t.hash })) : r.data;
+}
+const s3HashDup = (h, known) => known.find(x => x.file_hash === h) || submissions.find(x => x.hash === h && x.status === 'pending');
+async function s3Backfill(){
+  if (!isTeam(me) || !S3.has.hash) return;
+  const todo = tracks.filter(t => !t.hash && t.url); let ok = 0;
+  for (let i = 0; i < todo.length; i++){
+    const t = todo[i]; toast(`Считаю хеши: ${i + 1} из ${todo.length}…`);
+    try {
+      const h = await s3HashBuf(await (await fetch(t.url)).arrayBuffer());
+      const q = await SB.from('a1_tracks').update({ file_hash: h }).eq('id', t.id).select('id');
+      if (!q.error && q.data && q.data.length){ t.hash = h; ok++; }
+    } catch (e) {}
+  }
+  toast(ok === todo.length ? 'Хеши посчитаны' : `Посчитано ${ok} из ${todo.length}`); s3DupSheet(); render();
+}
+function s3DupSheet(){
+  const g = {}; tracks.forEach(t => { if (t.hash) (g[t.hash] = g[t.hash] || []).push(t); });
+  const groups = Object.values(g).filter(a => a.length > 1).map(a => a.sort((x, y) => x.added - y.added));
+  const who = t => { const u = users.find(x => x.id === ownerOf(t)); return u ? u.name : '—'; };
+  openSheet(`<h3>Дубли по файлу</h3>` + (groups.length ? `<p class="muted" style="font-size:13px;margin:0 0 10px">Самый ранний трек в группе считаем оригиналом. Остальные можно удалить.</p>`
+    + groups.map(a => `<div class="setcard" style="margin:8px 0">${a.map((t, i) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0"><div style="flex:1;min-width:0"><div class="t-title">${esc(t.title)}</div><div class="t-art">${esc(t.artist)} · ${esc(who(t))} · ${dt(t.added)}</div></div>${i ? `<button class="btn danger sm" data-dd="${t.id}">Удалить</button>` : '<span class="muted" style="font-size:12px">оригинал</span>'}</div>`).join('')}</div>`).join('')
+    : `<p class="muted">Одинаковых файлов не найдено.</p>`) + `<div class="row-btns"><button class="btn ghost" id="ddClose">Закрыть</button></div>`);
+  $('#ddClose').onclick = closeSheet;
+  $$('#sheet [data-dd]').forEach(b => b.onclick = async () => { b.disabled = true; await deleteTrack(b.dataset.dd, true); render(); s3DupSheet(); });
+}
+
+/* ---------- подписки ---------- */
+async function s3Follow(id){
+  if (!me || !S3.has.follows || id === me.id) return;
+  const on = S3.follows.has(id);
+  if (on) S3.follows.delete(id); else S3.follows.add(id);
+  S3.fc[id] = Math.max(0, (S3.fc[id] || 0) + (on ? -1 : 1)); render();
+  const r = on ? await SB.from('a1_follows').delete().eq('follower', me.id).eq('artist', id) : await SB.from('a1_follows').insert({ artist: id });
+  if (r.error && r.error.code !== '23505'){
+    if (on) S3.follows.add(id); else S3.follows.delete(id);
+    S3.fc[id] = Math.max(0, (S3.fc[id] || 0) + (on ? 1 : -1)); render(); toast('Не удалось изменить подписку: ' + r.error.message); return;
+  }
+  toast(on ? 'Вы отписались' : 'Вы подписались — новые треки будут на главной');
+}
+const s3IsArtist = u => !!u && (u.role === 'uploader' || tracks.some(t => ownerOf(t) === u.id));
+function s3UserActions(u){
+  if (!me) return '';
+  const own = me.id === u.id, f = S3.follows.has(u.id);
+  return `<div class="actions" style="margin-top:12px">${!own && s3IsArtist(u) && S3.has.follows ? `<button class="btn ${f ? 'ghost' : ''}" data-follow="${u.id}">${ic(f ? 'check' : 'plus')} ${f ? 'Вы подписаны' : 'Подписаться'}</button>` : ''}<button class="btn ghost" data-share="user:${u.id}">${ic('share')} Поделиться</button></div>`;
+}
+function s3UserStats(u, list){
+  const fc = S3.fc[u.id] || 0, pl = list.reduce((s, t) => s + (S3.counts[t.id] || 0), 0);
+  return (fc ? ` · ${fc} ${plN(fc, ['подписчик', 'подписчика', 'подписчиков'])}` : '')
+    + (pl ? ` · ${fmtN(pl)} ${pl < 1000 ? plN(pl, ['прослушивание', 'прослушивания', 'прослушиваний']) : 'прослушиваний'}` : '');
+}
+function s3FollowsSection(){
+  if (!S3.has.follows) return '';
+  const us = [...S3.follows].map(id => users.find(u => u.id === id)).filter(u => u && (!u.blocked || isStaff(me)));
+  const card = u => { const n = tracks.filter(t => ownerOf(t) === u.id).length;
+    return `<div class="ucard" data-user="${u.id}" style="cursor:pointer;align-items:center">${avHtml(u)}<div class="grow"><b>${esc(u.name)}</b> <span class="muted">@${esc(u.login)}</span><div class="muted" style="font-size:12px;margin-top:2px">${n} ${plural(n)}</div></div></div>`; };
+  return `<h2>Подписки</h2>` + (us.length ? us.map(card).join('') : `<p class="muted">Откройте профиль исполнителя и нажмите «Подписаться» — его новые треки появятся на главной.</p>`);
+}
+
+/* ---------- «Поделиться» ---------- */
+function s3Share(o){
+  const url = location.origin + location.pathname + '#' + o.path, text = o.text || o.title;
+  const menuFb = () => menu('Поделиться', [
+    { label: 'Скопировать ссылку', icon: 'list', fn: () => copyLink(o.path) },
+    { label: 'Telegram', icon: 'share', fn: () => window.open('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text), '_blank', 'noopener') },
+    { label: 'WhatsApp', icon: 'share', fn: () => window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener') },
+    { label: 'ВКонтакте', icon: 'share', fn: () => window.open('https://vk.com/share.php?url=' + encodeURIComponent(url) + '&title=' + encodeURIComponent(text), '_blank', 'noopener') },
+  ]);
+  if (navigator.share){ navigator.share({ title: o.title, text, url }).catch(e => { if (!e || e.name !== 'AbortError') menuFb(); }); }
+  else menuFb();
+}
+function s3ShareKey(k){
+  const [kind, id] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
+  if (kind === 'track'){ const t = byId(id); if (t) s3Share({ title: t.title + ' — ' + t.artist, text: '🎵 ' + t.title + ' — ' + t.artist + ' на A1bekovMusic', path: '/track/' + id }); }
+  else if (kind === 'album'){ const x = findAlbum(id); if (x) s3Share({ title: x.a.name, text: '🎵 Плейлист «' + x.a.name + '» — ' + x.u.name + ' на A1bekovMusic', path: '/playlist/' + id }); }
+  else if (kind === 'user'){ const u = users.find(v => v.id === id); if (u) s3Share({ title: u.name, text: '🎵 ' + u.name + ' на A1bekovMusic', path: '/user/' + id }); }
+}
+
+/* ---------- счётчик прослушиваний и «недавно слушали» ---------- */
+function s3LogPlay(id){
+  S3.counts[id] = (S3.counts[id] || 0) + 1;
+  S3.my.unshift({ id, at: Date.now() }); if (S3.my.length > 200) S3.my.length = 200;
+  if (S3.has.plays) SB.rpc('a1_log_play', { p_track: id }).then(() => {}, () => {});
+  else lsSet('a1_rp_' + me.id, S3.my.slice(0, 100));
+}
+audio.addEventListener('timeupdate', () => {          // прослушивание засчитывается после 30 секунд (или половины короткого трека)
+  if (!me || !cur || restoring) return;
+  const p = S3.pl, c = audio.currentTime || 0;
+  if (p.id !== cur){ p.id = cur; p.acc = 0; p.done = false; p.last = c; return; }
+  const d = c - p.last; p.last = c;
+  if (d < 0){ if (c < 2){ p.acc = 0; p.done = false; } return; }
+  if (d > 2 || audio.paused) return;
+  p.acc += d;
+  if (!p.done){ const dur = audio.duration || 0, need = dur && dur < 60 ? Math.max(5, dur * .5) : 30; if (p.acc >= need){ p.done = true; s3LogPlay(cur); } }
+});
+
+/* ---------- чарты ---------- */
+function s3ChartRows(days){
+  if (days === 0) return Object.entries(S3.counts).map(([id, cnt]) => ({ id, cnt })).sort((a, b) => b.cnt - a.cnt);
+  const c = S3.chart[days]; return c ? c.rows : [];
+}
+const s3ChartIds = days => s3ChartRows(days).map(r => r.id).filter(byId);
+async function s3ChartLoad(days){
+  if (!S3.has.plays || days === 0) return;
+  const c = S3.chart[days]; if (c && (c.busy || Date.now() - c.at < 60000)) return;
+  S3.chart[days] = Object.assign(c || { rows: [], at: 0 }, { busy: true });
+  let rows = [];
+  try { const r = await SB.rpc('a1_chart', { p_days: days }); if (!r.error) rows = (r.data || []).map(x => ({ id: x.track_id, cnt: Number(x.cnt) })); } catch (e) {}
+  const old = JSON.stringify((c && c.rows) || []);
+  S3.chart[days] = { rows, at: Date.now() };
+  if (JSON.stringify(rows) !== old && (view === 'home' || view === 'charts') && s3CanRender()) render();
+}
+function chartsHtml(){
+  const d = S3.ctab; s3ChartLoad(d);
+  const rows = s3ChartRows(d).filter(r => byId(r.id)).slice(0, 50), list = rows.map(r => byId(r.id)), cnt = {}; rows.forEach(r => cnt[r.id] = r.cnt);
+  curList = list.map(t => t.id);
+  const ac = {}; rows.forEach(r => { const o = ownerOf(byId(r.id)); ac[o] = (ac[o] || 0) + r.cnt; });
+  const arts = Object.entries(ac).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, c]) => ({ u: users.find(x => x.id === id), c })).filter(x => x.u && (!x.u.blocked || isStaff(me)));
+  const tabs = [[7, 'Неделя'], [30, 'Месяц'], [0, 'Всё время']];
+  return `<h1 style="padding:14px 0 6px">Чарты</h1>
+    <p class="muted" style="margin:0 0 12px;font-size:14px">Самое слушаемое на A1bekovMusic. Прослушивание засчитывается после 30 секунд.</p>
+    <div class="pchips">${tabs.map(([v, l]) => `<button data-ctab="${v}" class="${d === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
+    + (!S3.has.plays ? `<div class="drop"><p>Чарты заработают после подключения базы${isTeam(me) ? ': выполните stage3.sql в Supabase' : '. Обратитесь к владельцу сайта'}.</p></div>`
+      : list.length ? `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button></div>` + rowsHtml(list, { cnt })
+        + (arts.length ? `<h2>Топ исполнителей</h2>` + arts.map(x => `<div class="ucard" data-user="${x.u.id}" style="cursor:pointer;align-items:center">${avHtml(x.u)}<div class="grow"><b>${esc(x.u.name)}</b> <span class="muted">@${esc(x.u.login)}</span><div class="muted" style="font-size:12px;margin-top:2px">${fmtN(x.c)} ${x.c < 1000 ? plN(x.c, ['прослушивание', 'прослушивания', 'прослушиваний']) : 'прослушиваний'}</div></div></div>`).join('') : '')
+        : `<div class="drop"><p>За этот период ещё нет прослушиваний</p></div>`);
+}
+
+/* ---------- «Для вас»: подборка по лайкам, подпискам и прослушиваниям (обновляется раз в сутки) ---------- */
+function s3ForYou(n){
+  if (!tracks.length || !me) return [];
+  const day = new Date().toISOString().slice(0, 10);
+  const rnd = s => { let h = 2166136261; for (const c of s){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
+  const w = {}, add = (t, v) => { const a = 'o:' + ownerOf(t), b = 'a:' + normT(t.artist); w[a] = (w[a] || 0) + v; w[b] = (w[b] || 0) + v * .5; };
+  (me.likes || []).forEach(id => { const t = byId(id); if (t) add(t, 3); });
+  S3.my.slice(0, 120).forEach(p => { const t = byId(p.id); if (t) add(t, 1); });
+  S3.follows.forEach(id => { w['o:' + id] = (w['o:' + id] || 0) + 4; });
+  const heard = {}; S3.my.forEach(p => heard[p.id] = (heard[p.id] || 0) + 1);
+  const last = new Set(S3.my.slice(0, 15).map(p => p.id));
+  const maxC = Math.max(1, ...Object.values(S3.counts)), now = Date.now();
+  const scored = tracks.map(t => {
+    const fresh = (now - t.added) < 14 * 864e5 ? 1 : 0;
+    const s = (w['o:' + ownerOf(t)] || 0) + (w['a:' + normT(t.artist)] || 0)
+      + 2 * Math.log1p(S3.counts[t.id] || 0) / Math.log1p(maxC) + fresh
+      - (isLiked(t) ? 3 : 0) - (heard[t.id] || 0) * 1.5 - (last.has(t.id) ? 4 : 0)
+      + rnd(day + me.id + t.id) * 1.4;
+    return { t, s };
+  }).sort((a, b) => b.s - a.s);
+  const out = [], per = {};
+  for (const x of scored){ const o = ownerOf(x.t); if ((per[o] || 0) >= 3) continue; per[o] = (per[o] || 0) + 1; out.push(x.t); if (out.length >= n) break; }
+  return out;
+}
+
+/* ---------- блоки главной ---------- */
+const tcard = (t, list, rank) => `<button class="card" data-tcard="${t.id}" data-tl="${list}">${rank ? `<i class="rk">${rank}</i>` : ''}${coverHtml(t)}<b>${esc(t.title)}</b><span>${esc(t.artist)}${playsLbl(t)}</span></button>`;
+function s3Section(title, key, ids, opt){
+  opt = opt || {}; const ts = ids.map(byId).filter(Boolean); if (!ts.length) return '';
+  S3.lists[key] = ts.map(t => t.id);
+  return `<div class="s3h"><h2>${title}</h2>${opt.more ? `<button class="btn ghost sm" data-nav="${opt.more}">Все</button>` : ''}<button class="icon-btn" data-s3all="${key}" title="Слушать подряд" aria-label="Слушать подряд">${ic('play')}</button></div>`
+    + (opt.sub ? `<p class="muted" style="margin:-6px 0 10px;font-size:13px">${opt.sub}</p>` : '')
+    + `<div class="hs">${ts.map((t, i) => tcard(t, key, opt.rank ? i + 1 : 0)).join('')}</div>`;
+}
+function s3HomeBlocks(){
+  if (!me || !S3.loaded) return '';
+  let h = '';
+  const rec = [], seen = new Set();
+  for (const p of S3.my){ if (seen.has(p.id)) continue; seen.add(p.id); if (byId(p.id)) rec.push(p.id); if (rec.length >= 12) break; }
+  h += s3Section('Недавно слушали', 'recent', rec);
+  h += s3Section('Для вас', 'foryou', s3ForYou(12).map(t => t.id), { sub: 'Подборка обновляется каждый день — по вашим лайкам, подпискам и прослушиваниям' });
+  h += s3Section('Новое от ваших подписок', 'subs', tracks.filter(t => S3.follows.has(ownerOf(t))).sort((a, b) => b.added - a.added).slice(0, 12).map(t => t.id));
+  s3ChartLoad(7);
+  h += s3Section('Чарты недели', 'chart', s3ChartIds(7).slice(0, 10), { more: 'charts', rank: true });
+  return h;
+}
+function s3Setup(){
+  if (!me || !isTeam(me) || !S3.loaded) return '';
+  const miss = []; if (!S3.has.hash) miss.push('проверка дублей по файлу'); if (!S3.has.plays) miss.push('счётчик прослушиваний, чарты и «Недавно слушали» между устройствами'); if (!S3.has.follows) miss.push('подписки');
+  let h = '';
+  if (miss.length) h += `<div class="setcard"><h3>⚠ Этап 3 ещё не подключён к базе</h3><p class="muted" style="margin:0">Не работает: ${miss.join('; ')}. Откройте Supabase → SQL Editor, вставьте содержимое файла stage3.sql, нажмите Run и обновите страницу.</p></div>`;
+  const nh = S3.has.hash ? tracks.filter(t => !t.hash).length : 0;
+  if (nh) h += `<div class="setcard"><h3>Хеши старых треков</h3><p class="muted" style="margin:0 0 10px">У ${nh} ${plural(nh)} не посчитан хеш файла, поэтому дубли среди них не находятся. Расчёт скачивает файлы и может занять время.</p><button class="btn ghost" id="s3Back">Посчитать и найти дубли</button></div>`;
+  return h;
+}
+function s3Bind(root){
+  root.querySelectorAll('[data-tcard]').forEach(b => b.onclick = () => play(b.dataset.tcard, S3.lists[b.dataset.tl] || [b.dataset.tcard]));
+  root.querySelectorAll('[data-s3all]').forEach(b => b.onclick = () => { const l = S3.lists[b.dataset.s3all] || []; if (l.length) play(l[0], l); });
+  root.querySelectorAll('[data-ctab]').forEach(b => b.onclick = () => { S3.ctab = +b.dataset.ctab; render(); });
+  root.querySelectorAll('[data-follow]').forEach(b => b.onclick = () => s3Follow(b.dataset.follow));
+  root.querySelectorAll('[data-share]').forEach(b => b.onclick = () => s3ShareKey(b.dataset.share));
+  const bf = root.querySelector('#s3Back'); if (bf) bf.onclick = s3Backfill;
+}
+
+/* ---------- загрузка данных этапа 3 ---------- */
+const s3CanRender = () => !!me && !$('#overlay').classList.contains('open') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+async function s3Load(first){
+  if (!SB || !me) return;
+  let pc, mp, fc, mf;
+  try {
+    [pc, mp, fc, mf] = await Promise.all([SB.rpc('a1_play_counts'), SB.from('a1_plays').select('track_id,at').order('at', { ascending: false }).limit(200),
+      SB.rpc('a1_follow_counts'), SB.from('a1_follows').select('artist,follower')]);
+  } catch (e) { pc = mp = fc = mf = { error: e }; }
+  if (!me) return;
+  S3.has.plays = !pc.error && !mp.error; S3.has.follows = !fc.error && !mf.error;
+  if (!pc.error) { S3.counts = {}; (pc.data || []).forEach(r => S3.counts[r.track_id] = Number(r.cnt)); }
+  if (!mp.error) S3.my = (mp.data || []).map(r => ({ id: r.track_id, at: Date.parse(r.at) }));
+  else if (first) S3.my = lsGet('a1_rp_' + me.id, []);
+  if (!fc.error){ S3.fc = {}; (fc.data || []).forEach(r => S3.fc[r.artist] = Number(r.cnt)); }
+  if (!mf.error) S3.follows = new Set((mf.data || []).filter(r => r.follower === me.id).map(r => r.artist));
+  const sig = JSON.stringify([[...S3.follows], S3.fc, S3.my.slice(0, 12).map(p => p.id), Object.values(S3.counts).reduce((a, b) => a + b, 0), S3.has]);
+  const changed = sig !== S3.sig; S3.sig = sig; S3.loaded = true;
+  if ((first || changed) && ['home', 'charts', 'user', 'playlists'].includes(view) && s3CanRender()) render();
+}
+async function s3Boot(){
+  if (!SB || !me) return;
+  Object.assign(S3, { loaded: false, counts: {}, my: [], follows: new Set(), fc: {}, lists: {}, chart: {}, sig: '' });
+  S3.ready = s3Probe(); await S3.ready; await s3Load(true);
+  if (!me) return;
+  const k = 'a1_fseen_' + me.id, last = lsGet(k, 0);
+  if (last && S3.has.follows){ const n = tracks.filter(t => S3.follows.has(ownerOf(t)) && t.added > last).length; if (n) setTimeout(() => toast(`Новое от подписок: ${n} ${plural(n)}`), 2500); }
+  lsSet(k, Date.now());
+}
+{ const _rn = refreshNow; refreshNow = async function(){ const r = await _rn.apply(this, arguments); s3Load(false); return r; }; }
+{ const _ea = enterApp; enterApp = function(){ const r = _ea.apply(this, arguments); s3Boot(); return r; }; }
+
 (async function init(){
   if (!SB){ renderAuth('login'); return toast('Не загрузилась библиотека Supabase. Проверьте интернет.'); }
   const { data: { session } } = await SB.auth.getSession();
