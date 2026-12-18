@@ -967,29 +967,72 @@ function findDup(title, artist, dur, list, skipId){
   return list.find(x => x.id !== skipId && normT(x.title) === nt && (normT(x.artist) === na || (dur && x.duration && Math.abs(x.duration - dur) <= 1.5)));
 }
 const strictDup = (title, artist, list) => { const nt = normT(title), na = normT(artist); return list.find(x => normT(x.title) === nt && normT(x.artist) === na); };
+function askMeta(file, i, n, def){
+  return new Promise(res => {
+    let cover = '', done = false;
+    const mods = isMod(me);
+    openSheet(`<h3>Новый трек${n > 1 ? ` (${i} из ${n})` : ''}</h3>
+      <p class="muted" style="font-size:13px;margin:0 0 10px;word-break:break-all">Файл: ${esc(file.name)}</p>
+      <div class="field"><label>Название песни *</label><input id="mTitle" maxlength="120" value="${esc(def.title)}" autocomplete="off"></div>
+      <div class="field"><label>Автор *</label><input id="mArtist" maxlength="120" value="${esc(def.artist)}" autocomplete="off"></div>
+      <div class="field"><label>Фото (необязательно)</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="cover" id="mCov" style="width:56px;height:56px;flex:none">${ic('note')}</div>
+        <button class="btn ghost" id="mPick" type="button">${ic('plus')} Выбрать фото</button><button class="btn ghost" id="mClr" type="button" hidden>Убрать</button></div></div>
+      <div class="muted" id="mDup" style="font-size:13px;min-height:18px"></div>
+      <div class="err" id="sErr"></div>
+      <div class="row-btns"><button class="btn ghost" id="mNo" type="button">Пропустить</button><button class="btn" id="mOk" type="button"></button></div>`);
+    const finish = v => { if (done) return; done = true; obs.disconnect(); closeSheet(); res(v); };
+    const obs = new MutationObserver(() => { if (!$('#overlay').classList.contains('open')) finish(null); });
+    obs.observe($('#overlay'), { attributes: true, attributeFilter: ['class'] });
+    const check = () => {
+      const t = $('#mTitle').value.trim(), a = $('#mArtist').value.trim();
+      const dup = t && a ? strictDup(t, a, tracks) : null;
+      $('#mDup').textContent = dup ? '⚠ Такой трек уже есть в библиотеке. Опубликовать его нельзя: заявка уйдёт модераторам с данными об авторе.' : '';
+      $('#mOk').textContent = (mods && !dup) ? 'Опубликовать' : 'Отправить на модерацию';
+    };
+    $('#mTitle').oninput = $('#mArtist').oninput = check; check();
+    $('#mPick').onclick = async () => {
+      const f = await pickImage(); if (!f) return;
+      cover = await resizeImage(f, 400);
+      const c = $('#mCov'); c.style.backgroundImage = `url(${cover})`; c.innerHTML = ''; $('#mClr').hidden = false;
+    };
+    $('#mClr').onclick = () => { cover = ''; const c = $('#mCov'); c.style.backgroundImage = ''; c.innerHTML = ic('note'); $('#mClr').hidden = true; };
+    $('#mNo').onclick = () => finish(null);
+    $('#mOk').onclick = () => {
+      const title = $('#mTitle').value.trim(), artist = $('#mArtist').value.trim();
+      if (!title) return $('#sErr').textContent = 'Напишите название песни';
+      if (!artist) return $('#sErr').textContent = 'Напишите автора';
+      finish({ title, artist, cover });
+    };
+    setTimeout(() => $('#mTitle') && $('#mTitle').focus(), 50);
+  });
+}
 async function addFiles(files){
   if (!canUpload()) return toast('Загрузка доступна только Исполнителям, администраторам, модераторам и Команде');
   const list = [...files].filter(f => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name));
   if (!list.length) return toast('Выберите аудиофайлы');
-  toast('Загрузка…');
   const fresh = await SB.from('a1_tracks').select('id,title,artist,duration,owner'), known = fresh.error ? tracks.slice() : fresh.data;
   let pub = 0, sent = 0; const dups = [];
-  for (const f of list){
+  for (let i = 0; i < list.length; i++){
+    const f = list[i];
     const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
-    let artist = 'Неизвестный исполнитель', title = base;
+    let artist = '', title = base;
     const m = base.split(/\s[-–—]\s/);
     if (m.length >= 2){ artist = m[0].trim(); title = m.slice(1).join(' - ').trim(); }
+    const meta = await askMeta(f, i + 1, list.length, { title, artist });
+    if (!meta) continue;                       // «Пропустить» или окно закрыли
+    toast('Загрузка…');
     const dur = await getDuration(f);
-    const dup = strictDup(title, artist, known);
-    const t = { id: uid(), title, artist, blob: f, cover: '', duration: dur, added: Date.now(), owner: me.id };
+    const dup = strictDup(meta.title, meta.artist, known);
+    const t = { id: uid(), title: meta.title, artist: meta.artist, blob: f, cover: meta.cover || '', duration: dur, added: Date.now(), owner: me.id };
     try {
       if (!dup && isMod(me)){            // модераторы и Команда публикуют сразу
-        await dbPut(t); tracks.push(t); known.push({ id: t.id, title, artist, duration: dur, owner: me.id }); pub++; continue;
+        await dbPut(t); tracks.push(t); known.push({ id: t.id, title: t.title, artist: t.artist, duration: dur, owner: me.id }); pub++; continue;
       }
       await putAudio(t);                 // остальные — в очередь модерации (совпадение названия и автора — тоже, с пометкой)
-      submissions.push({ id: t.id, userId: me.id, login: me.login, name: me.name, title, artist, url: t.url, path: t.path, duration: dur,
+      submissions.push({ id: t.id, userId: me.id, login: me.login, name: me.name, title: t.title, artist: t.artist, cover: t.cover, url: t.url, path: t.path, duration: dur,
         created: Date.now(), status: 'pending', dup: dup ? { id: dup.id, title: dup.title, artist: dup.artist, owner: dup.owner || null } : null });
-      sent++; if (dup) dups.push(title);
+      sent++; if (dup) dups.push(t.title);
     } catch (e) {}
   }
   if (sent){
@@ -1005,7 +1048,7 @@ async function addFiles(files){
   const normal = sent - dups.length;
   if (normal > 0) parts.push(`Отправлено на модерацию: ${normal}`);
   if (pub) parts.push(`Опубликовано: ${pub}`);
-  toast(parts.join('. ') || 'Ничего не добавлено');
+  if (parts.length) toast(parts.join('. '));
   render();
 }
 function chooseFiles(){ if (!canUpload()) return toast('Загрузка недоступна для вашего аккаунта'); const f = $('#fileAudio'); f.value = ''; f.onchange = () => addFiles(f.files); f.click(); }
@@ -1869,6 +1912,7 @@ const SEED = {};
 let users = [], requests = [], tickets = [], submissions = [], me = null;
 const SITE0 = () => ({ on: false, msg: '', allow: [] });
 let site = SITE0();
+let subBusy = 0;                 // пока идёт действие с заявками, фоновое обновление их не трогает
 
 const loadJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
 function saveUsers(){ try { localStorage.setItem(LS_U, JSON.stringify(users)); } catch (e) { toast('Не удалось сохранить данные (нет места в браузере)'); } }
@@ -1985,9 +2029,7 @@ function enterApp(u, opts){
   if (mine.length){ const r = mine[mine.length - 1]; toast(r.status === 'approved' ? 'Ваша заявка одобрена — вам выдана роль «Исполнитель»' : 'Ваша заявка отклонена администратором'); mine.forEach(x => x.seen = true); saveReqs(); }
   const tr = tickets.filter(t => t.userId === me.id && t.status !== 'new' && !t.seen);
   if (tr.length){ toast('Команда ответила на вашу заявку'); tr.forEach(x => x.seen = true); saveTix(); }
-  const ms = submissions.filter(x => x.userId === me.id && x.status !== 'pending' && !x.seen);
-  if (ms.length){ const r = ms[ms.length - 1]; toast(r.status === 'approved' ? `Трек «${r.title}» одобрен модератором` : `Трек «${r.title}» отклонён модератором${r.reason ? ': ' + r.reason : ''}`); ms.forEach(x => x.seen = true); saveSubs(); }
-  else if (isMod(me) && pendingSubsCount()) toast(`Треков на модерации: ${pendingSubsCount()}`);
+  if (!notifySubs() && isMod(me) && pendingSubsCount()) toast(`Треков на модерации: ${pendingSubsCount()}`);
   setTimeout(finalizeSubs, 1200);
   if (opts.fresh) setTimeout(() => askRemember(u, opts.pw, opts.login), 500);
 }
@@ -2377,7 +2419,7 @@ async function finalizeSubs(){            // автор докладывает �
   for (const x of submissions){
     if (x.userId !== me.id || x.status !== 'approved' || x.published) continue;
     if (tracks.some(t => t.id === x.id)){ x.published = true; ch = true; continue; }
-    try { const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: '', duration: x.duration || 0, added: Date.now() };
+    try { const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: x.cover || '', duration: x.duration || 0, added: Date.now() };
       await dbPut(t, true); tracks.push(t); x.published = true; ch = true; } catch (e) {}
   }
   if (ch){ await saveSubs(); render(); }
@@ -2386,7 +2428,7 @@ async function approveSub(id){
   const x = submissions.find(v => v.id === id); if (!x || x.status !== 'pending' || !isMod(me)) return;
   if (x.dup && !confirm(`Такой трек уже есть в библиотеке. Всё равно опубликовать «${x.title}»?`)) return;
   x.status = 'approved'; x.by = me.login; x.decided = Date.now(); x.seen = false;
-  const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: '', duration: x.duration || 0, added: Date.now() };
+  const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: x.cover || '', duration: x.duration || 0, added: Date.now() };
   try { await dbPut(t, true); x.published = true; if (!tracks.some(v => v.id === t.id)) tracks.push(t); toast('Трек опубликован'); }
   catch (e) { x.published = false; toast('Одобрено: трек появится на сайте, как только автор откроет его'); }
   await saveSubs(); render();
@@ -2397,33 +2439,64 @@ function rejectSub(id){
     <div class="row-btns"><button class="btn ghost" id="rjNo">Отмена</button><button class="btn danger" id="rjYes">Отклонить</button></div>`);
   $('#rjNo').onclick = closeSheet;
   $('#rjYes').onclick = async () => {
+    subBusy++;
     x.status = 'rejected'; x.by = me.login; x.decided = Date.now(); x.seen = false; x.reason = $('#rjWhy').value.trim().slice(0, 200);
     closeSheet(); try { if (x.path) await SB.storage.from('audio').remove([x.path]); } catch (e) {}
-    await saveSubs(); render(); toast('Трек отклонён');
+    try { await saveSubs(); } finally { subBusy--; }
+    render(); toast('Трек отклонён');
   };
 }
-async function dropSub(id){               // автор отзывает заявку или убирает отклонённую
+async function dropSub(id){               // автор отзывает заявку или прячет решённую: запись не удаляется и в очередь не возвращается
   const x = submissions.find(v => v.id === id); if (!x || x.userId !== me.id) return;
-  if (x.status === 'pending' && !confirm('Отозвать заявку на публикацию?')) return;
-  if (x.status === 'pending' && x.path){ try { await SB.storage.from('audio').remove([x.path]); } catch (e) {} }
-  submissions = submissions.filter(v => v.id !== id); await saveSubs(); render();
+  if (x.status === 'pending'){
+    if (!confirm('Отозвать заявку на публикацию?')) return;
+    x.status = 'withdrawn'; x.decided = Date.now();
+    if (x.path){ try { await SB.storage.from('audio').remove([x.path]); } catch (e) {} }
+  } else x.hidden = true;
+  await saveSubs(); render();
 }
+const busyWrap = fn => async (...a) => { subBusy++; try { return await fn(...a); } finally { subBusy--; } };
+approveSub = busyWrap(approveSub); dropSub = busyWrap(dropSub); finalizeSubs = busyWrap(finalizeSubs); addFiles = busyWrap(addFiles);
+function notifySubs(){                    // уведомление автору о решении модератора
+  if (!me) return false;
+  const ms = submissions.filter(x => x.userId === me.id && (x.status === 'approved' || x.status === 'rejected') && !x.seen);
+  if (!ms.length) return false;
+  const r = ms[ms.length - 1];
+  if (r.status === 'approved') toast(`Трек «${r.title}» одобрен и скоро появится на сайте`);
+  else toastErr(`Ваш трек «${r.title}» отклонён модератором${r.reason ? ': ' + r.reason : ''}`);
+  ms.forEach(x => x.seen = true); saveSubs(); return true;
+}
+async function pollSubs(){
+  if (!me || document.hidden || subBusy || subErr) return;
+  const r = await (isMod(me) ? SB.from('a1_subs').select('*') : SB.from('a1_subs').select('*').eq('user_id', me.id));
+  if (r.error || subBusy) return;
+  const rows = (r.data || []).map(x => x.data);
+  const key = a => JSON.stringify(a.map(x => [x.id, x.status, !!x.seen, !!x.published, !!x.hidden]).sort());
+  const before = key(submissions), oldPend = new Set(pendingSubs().map(x => x.id));
+  const fresh = isMod(me) ? rows.filter(x => x.status === 'pending' && !oldPend.has(x.id)) : [];
+  submissions = rows; snapS = {}; rows.forEach(o => snapS[o.id] = JSON.stringify(o));
+  const changed = before !== key(submissions);
+  if (!notifySubs() && fresh.length) toast(`Новая заявка на публикацию: «${fresh[0].title}»`);
+  if (changed){ applyRole(); if (!$('#overlay').classList.contains('open') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); }
+  finalizeSubs();
+}
+setInterval(pollSubs, 6000);
 document.addEventListener('click', e => { const b = e.target.closest('[data-subx]'); if (b) dropSub(b.dataset.subx); });
 function mySubsHtml(){
   if (!me) return '';
-  const mine = submissions.filter(x => x.userId === me.id && !(x.status === 'approved' && x.published)).sort((a, b) => b.created - a.created);
+  const mine = submissions.filter(x => x.userId === me.id && x.status !== 'withdrawn' && !x.hidden && !(x.status === 'approved' && x.published)).sort((a, b) => b.created - a.created);
   if (!mine.length) return '';
-  const ST = { pending: 'На модерации', approved: 'Одобрено — скоро появится на сайте', rejected: 'Отклонено' };
+  const ST = { pending: 'На модерации', approved: 'Одобрено — скоро появится на сайте', rejected: 'Отклонено модератором' };
   return `<h2>Мои заявки на публикацию</h2>` + mine.map(x => `<div class="setcard subrow"><div style="min-width:0"><b>${esc(x.title)}</b> <span class="muted">— ${esc(x.artist)}</span>
-    <div class="muted" style="font-size:12px;margin-top:3px">${ST[x.status]}${x.dup && x.status === 'pending' ? ' · такой трек уже есть, решает модератор' : ''}${x.reason ? ' · ' + esc(x.reason) : ''}</div></div>
+    <div class="muted" style="font-size:12px;margin-top:3px"><span style="${x.status === 'rejected' ? 'color:#ff5d73;font-weight:700' : ''}">${ST[x.status]}</span>${x.dup && x.status === 'pending' ? ' · такой трек уже есть, решает модератор' : ''}${x.reason ? ' · ' + esc(x.reason) : ''}</div></div>
     <button class="abtn" data-subx="${x.id}">${ic('x')} ${x.status === 'pending' ? 'Отозвать' : 'Убрать'}</button></div>`).join('');
 }
 function modHtml(){
   const pend = pendingSubs().sort((a, b) => a.created - b.created);
-  const done = submissions.filter(x => x.status !== 'pending').sort((a, b) => (b.decided || 0) - (a.decided || 0)).slice(0, 10);
+  const done = submissions.filter(x => x.status === 'approved' || x.status === 'rejected').sort((a, b) => (b.decided || 0) - (a.decided || 0)).slice(0, 10);
   const card = x => { const u = users.find(v => v.id === x.userId) || { name: x.name, login: x.login }; const dow = x.dup && users.find(v => v.id === x.dup.owner);
     return `<div class="adm-row" style="grid-template-columns:auto minmax(0,1fr)">${avHtml(u)}<div style="min-width:0">
-      <b>${esc(x.title)}</b> <span class="muted">— ${esc(x.artist)}</span>
+      <div style="display:flex;gap:10px;align-items:center">${x.cover ? `<div class="cover" style="width:48px;height:48px;flex:none;background-image:url(${x.cover})"></div>` : ''}<div><b>${esc(x.title)}</b> <span class="muted">— ${esc(x.artist)}</span></div></div>
       <div class="muted" style="font-size:12px;margin:2px 0 6px">Автор заявки: ${esc(x.name)} @${esc(x.login)} · ${dt(x.created)}${x.duration ? ' · ' + fmt(x.duration) : ''}</div>
       ${x.dup ? `<div class="tix" style="margin:6px 0"><b>⚠ Совпадение названия и автора</b><div style="font-size:13px;margin-top:4px">В библиотеке уже есть: «${esc(x.dup.title)}» — ${esc(x.dup.artist)}${dow ? ` (загрузил @${esc(dow.login)})` : ''}.<br>Пользователь @${esc(x.login)} хочет добавить: «${esc(x.title)}» — ${esc(x.artist)}.</div></div>` : ''}
       <audio controls preload="none" src="${esc(x.url)}" style="width:100%;margin:6px 0"></audio>
@@ -2689,19 +2762,23 @@ async function flushDocs(kind, arr){
 function saveReqs(){ flushDocs('req', requests); }
 function saveTix(){ flushDocs('tix', tickets); }
 async function saveSubs(){
-  let err = '';
-  for (const x of submissions){
-    const j = JSON.stringify(x); if (snapS[x.id] === j) continue;
-    const q = await SB.from('a1_subs').upsert({ id: x.id, user_id: x.userId, status: x.status, created: x.created, data: x });
-    if (q.error){ err = q.error.message || 'ошибка'; break; } snapS[x.id] = j;
-  }
-  if (!err) for (const id of Object.keys(snapS)){
-    if (submissions.some(x => x.id === id)) continue;
-    const q = await SB.from('a1_subs').delete().eq('id', id);
-    if (q.error){ err = q.error.message || 'ошибка'; break; } delete snapS[id];
-  }
-  if (err){ toastErr('Не удалось сохранить заявку: ' + err + '. Выполните moderation.sql в Supabase'); return { ok: false, err }; }
-  return { ok: true };
+  subBusy++;
+  try {
+    let err = '';
+    for (const x of submissions){
+      const j = JSON.stringify(x); if (snapS[x.id] === j) continue;
+      if (snapS[x.id] && !isMod(me) && x.status === 'pending') continue;   // автор не может вернуть в очередь уже решённую заявку
+      const q = await SB.from('a1_subs').upsert({ id: x.id, user_id: x.userId, status: x.status, created: x.created, data: x });
+      if (q.error){ err = q.error.message || 'ошибка'; break; } snapS[x.id] = j;
+    }
+    if (!err) for (const id of Object.keys(snapS)){
+      if (submissions.some(x => x.id === id)) continue;
+      const q = await SB.from('a1_subs').delete().eq('id', id);
+      if (q.error){ err = q.error.message || 'ошибка'; break; } delete snapS[id];
+    }
+    if (err){ toastErr('Не удалось сохранить заявку: ' + err + '. Выполните moderation.sql в Supabase'); return { ok: false, err }; }
+    return { ok: true };
+  } finally { subBusy--; }
 }
 async function saveSite(){
   const q = await SB.from('a1_site').upsert({ id: 'main', data: site, updated: new Date().toISOString() }).select();
