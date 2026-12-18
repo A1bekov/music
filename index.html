@@ -726,6 +726,10 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 .lockscr{position:fixed;inset:0;z-index:150;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
 .lockscr.open{display:flex}
 .lockbox{max-width:420px}
+.consentscr{position:fixed;inset:0;z-index:160;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+.consentscr.open{display:flex}
+.consentscr .chk{justify-content:center;text-align:left;margin:0 0 16px}
+.consentscr .btn[disabled]{opacity:.45;pointer-events:none}
 .lockbox>svg{width:54px;height:54px;margin-bottom:12px;opacity:.85}
 .lockbox h1{margin:0 0 10px}
 .lockbox p{color:var(--muted);line-height:1.5;margin:0 0 20px;white-space:pre-wrap}
@@ -875,6 +879,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 <div class="overlay" id="policyOv" style="z-index:300"><div class="sheet policy" id="policyBox"></div></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div class="consentscr" id="consentScr"><div class="lockbox"><svg><use href="#i-shield"/></svg><h1>Примите политику конфиденциальности</h1><p>Ваш аккаунт временно закрыт. Чтобы продолжить пользоваться сервисом, нужно прочитать и принять Политику конфиденциальности. Как только вы её примете, доступ откроется.</p><p style="margin-bottom:12px"><a href="#" data-policy>Читать Политику конфиденциальности</a></p><label class="chk"><input type="checkbox" id="cgAgree"><span>Я принимаю Политику конфиденциальности и согласен(на) на обработку моих данных.</span></label><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="cgOk" disabled>Принять</button><button class="btn ghost" id="cgOut">Выйти из аккаунта</button></div></div></div>
 <div class="lockscr" id="lockScr"><div class="lockbox"><svg><use href="#i-shield"/></svg><h1>Сайт временно закрыт</h1><p id="lockMsg"></p><button class="btn ghost" id="lockOut">Выйти из аккаунта</button></div></div>
 <input type="file" id="fileAudio" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" multiple hidden>
 <input type="file" id="fileImg" accept="image/*" hidden>
@@ -1136,7 +1141,7 @@ function greeting(){ const h = new Date().getHours(); return h < 5 ? 'Добро
 
 function render(){
   if (!me) return;
-  if (siteGate()) return;
+  if (consentGate() || siteGate()) return;
   if (view === 'admin' && !isPanel(me)) view = 'home';
   if (me.blocked){ logout(); return; }
   applyRole(); setNav(); renderSide(); renderAvatar($('#topAvatar')); document.body.classList.toggle('adm-mode', view === 'admin');
@@ -2082,7 +2087,7 @@ function enterApp(u, opts){
 function logout(){
   SB && SB.auth.signOut(); stop(); $('#full').classList.remove('open'); closeSheet();
   setSession(null); me = null; profile = { name: '', avatar: '' }; playlists = [];
-  document.body.classList.remove('adm-mode', 'role-team', 'role-admin'); applyTheme(null); $('#lockScr').classList.remove('open');
+  document.body.classList.remove('adm-mode', 'role-team', 'role-admin'); applyTheme(null); $('#lockScr').classList.remove('open'); $('#consentScr').classList.remove('open');
   try { navigator.credentials && navigator.credentials.preventSilentAccess && navigator.credentials.preventSilentAccess(); } catch (e) {}
   renderAuth('login');
 }
@@ -2152,7 +2157,7 @@ function renderAuth(tab = 'login'){
       <div class="field"><label>Повторите пароль</label><input id="rPw2" type="password" autocomplete="new-password"></div>${showpw}
       <div class="field"><label>Почта Gmail (необязательно)</label><input id="rMail" type="email" autocomplete="off"></div>
       <p class="muted" style="font-size:12px;line-height:1.4">Почта нужна только для восстановления пароля: на неё придёт одноразовый код. Она скрыта от всех — видны только последние 2 символа.</p>
-      <label class="chk"><input type="checkbox" id="rAgree"><span>Я принимаю <a href="#" data-policy>Политику конфиденциальности</a> и согласен(на) на обработку моих данных. <b>Обязательно, если вы указываете почту.</b></span></label>
+      <label class="chk"><input type="checkbox" id="rAgree"><span>Я принимаю <a href="#" data-policy>Политику конфиденциальности</a> и согласен(на) на обработку моих данных. <b>Обязательно для регистрации.</b></span></label>
       <div class="err" id="aErr"></div>
       <button class="btn" style="width:100%;justify-content:center" id="aGo">Создать аккаунт</button></form>`;
     $('#fAuth').onsubmit = e => { e.preventDefault(); busy($('#aGo'), doRegister); };
@@ -2179,11 +2184,11 @@ function doRegister(){
   if (pw.length < 8) return showErr('Пароль должен быть не короче 8 символов');
   if (pw !== pw2) return showErr('Пароли не совпадают');
   if (mail && !okMail(mail)) return showErr('Некорректная почта');
-  if (mail && !agree) return showErr('Чтобы указать почту, примите Политику конфиденциальности');
+  if (!agree) return showErr('Чтобы создать аккаунт, необходимо принять Политику конфиденциальности');
   const salt = rsalt();
   const u = { id: 'u_' + uid(), login, name: name || login, avatar: '', role: 'user', main: false, salt, pw: kdf(pw, salt),
     email: mail ? mkMail(mail, salt) : null,
-    likes: [], playlists: [], created: Date.now(), consent: mail ? { v: POLICY_V, at: Date.now() } : null };
+    likes: [], playlists: [], created: Date.now(), consent: { v: POLICY_V, at: Date.now() } };
   users.push(u); saveUsers(); enterApp(u, { fresh: true, pw, login }); toast('Аккаунт создан. Добро пожаловать!');
 }
 
@@ -2561,6 +2566,24 @@ function modHtml(){
 }
 
 /* ---------- закрытие сайта на время обновления (только Команда) ---------- */
+const needsConsent = u => !!u && (!u.consent || (u.consent.v || 0) < POLICY_V);
+function consentGate(){
+  const el = $('#consentScr'), lock = needsConsent(me);
+  const was = el.classList.contains('open');
+  el.classList.toggle('open', lock);
+  if (lock){
+    try { stop(); } catch (e) {} $('#full').classList.remove('open'); closeSheet();
+    if (!was){ $('#cgAgree').checked = false; $('#cgOk').disabled = true; toast('Примите Политику конфиденциальности, чтобы продолжить'); }
+  }
+  return lock;
+}
+$('#cgAgree').onchange = () => { $('#cgOk').disabled = !$('#cgAgree').checked; };
+$('#cgOk').onclick = () => {
+  if (!$('#cgAgree').checked || !me) return;
+  me.consent = { v: POLICY_V, at: Date.now() }; saveUsers();
+  $('#consentScr').classList.remove('open'); render(); toast('Спасибо! Доступ к аккаунту открыт');
+};
+$('#cgOut').onclick = () => logout();
 function siteGate(){
   const el = $('#lockScr'), locked = !!me && site.on && !isTeam(me) && !(site.allow || []).includes(me.id);
   el.classList.toggle('open', locked);
@@ -2871,12 +2894,12 @@ async function doRegister(){
   if (pw.length < 8) return showErr('Пароль должен быть не короче 8 символов');
   if (pw !== pw2) return showErr('Пароли не совпадают');
   if (mail && !okMail(mail)) return showErr('Некорректная почта');
-  if (mail && !agree) return showErr('Чтобы указать почту, примите Политику конфиденциальности');
+  if (!agree) return showErr('Чтобы создать аккаунт, необходимо принять Политику конфиденциальности');
   const r = await SB.auth.signUp({ email: MAIL(login), password: pw });
   if (r.error) return showErr(/registered|already/i.test(r.error.message) ? 'Этот логин уже занят' : 'Ошибка: ' + r.error.message);
   if (!r.data.session) return showErr('В Supabase отключите «Confirm email» (Authentication → Providers → Email)');
   const row = { id: r.data.user.id, login, data: { name: name || login, avatar: '', likes: [], playlists: [],
-    email: mail ? { mask: maskMail(mail) } : null, consent: mail ? { v: POLICY_V, at: Date.now() } : null } };
+    email: mail ? { mask: maskMail(mail) } : null, consent: { v: POLICY_V, at: Date.now() } } };
   const q = await SB.from('a1_profiles').insert(row);
   if (q.error){ await SB.auth.signOut(); return showErr(/duplicate|unique/i.test(q.error.message) ? 'Этот логин уже занят' : 'Ошибка: ' + q.error.message); }
   if (mail) await SB.from('a1_contacts').upsert({ user_id: row.id, email: mail });
