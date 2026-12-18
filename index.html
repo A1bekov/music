@@ -1153,7 +1153,7 @@ function renderAvatar(el, big){
   el.style.backgroundImage = profile.avatar ? `url(${profile.avatar})` : '';
   el.textContent = profile.avatar ? '' : (profile.name || 'W').trim().charAt(0).toUpperCase();
   el.classList.remove('r-admin', 'r-team'); [...el.classList].forEach(c => { if (c.startsWith('fr-')) el.classList.remove(c); });
-  if (frCls(profile)) el.classList.add(frCls(profile).trim());
+  if (frCls(profile)) el.classList.add(frCls(profile).trim()); else if (profile && profile.frame === 'none') el.classList.add('fr-none');
   const rc = me && me.role === 'team' ? 'r-team' : me && me.role === 'admin' ? 'r-admin' : '';
   if (rc) el.classList.add(rc);
 }
@@ -2271,7 +2271,7 @@ function profileHtml(){
       ${me.banner ? `<button class="btn ghost" id="rmBanner">Убрать баннер</button>` : ''}</div>
       <div class="setcard"><h3>Рамка аватарки</h3>
         <p class="muted" style="font-size:13px;margin:0">Выберите украшение для аватарки — его увидят все пользователи.</p>
-        <div class="frgrid">${[['', 'Без рамки']].concat(FRAMES).map(f => `<button class="frbtn${(me.frame || '') === f[0] ? ' on' : ''}" data-fr="${f[0]}"><div class="avatar${f[0] ? ' fr-' + f[0] : ''}" ${me.avatar ? `style="background-image:url(${me.avatar})"` : ''}>${me.avatar ? '' : esc((me.name || me.login).trim().charAt(0).toUpperCase())}</div><span>${f[1]}</span></button>`).join('')}</div></div>
+        <div class="frgrid">${[['none', 'Без рамки']].concat(FRAMES).map(f => `<button class="frbtn${(me.frame === f[0] || (f[0] === 'none' && !me.frame && !(nyCfg().on && nyCfg().hat))) ? ' on' : ''}" data-fr="${f[0]}"><div class="avatar${f[0] !== 'none' ? ' fr-' + f[0] : ''}" ${me.avatar ? `style="background-image:url(${me.avatar})"` : ''}>${me.avatar ? '' : esc((me.name || me.login).trim().charAt(0).toUpperCase())}</div><span>${f[1]}</span></button>`).join('')}</div></div>
       <h2>Настройки аккаунта</h2>
       <div class="setcard"><h3>Почта для восстановления</h3>
         <div class="kv"><span>Почта</span>${cv(me.email, 'не указана')}</div>
@@ -2309,7 +2309,7 @@ function bindProfile(){
   document.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => {
     me.frame = b.dataset.fr; saveUsers();
     const m = $('#main'), st = m ? m.scrollTop : 0; render(); if (m) m.scrollTop = st;
-    toast(me.frame ? 'Рамка применена' : 'Рамка убрана');
+    toast(me.frame && me.frame !== 'none' ? 'Рамка применена' : 'Рамка и шапка убраны');
   });
   on('#chBanner', setBn); on('#profBanner', setBn);
   on('#rmBanner', () => { me.banner = ''; saveUsers(); render(); toast('Баннер убран'); });
