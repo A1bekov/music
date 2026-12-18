@@ -1035,7 +1035,7 @@ function render(){
           ${playlists.slice(0,5).map(p => plCard(p)).join('')}</div>`;
       }
       const albs = allAlbums();
-      html += `<h2>Плейлисты авторов</h2>` + (albs.length ? `<div class="grid">${albs.map(albumCard).join('')}</div>`
+      html += atWarn() + `<h2>Плейлисты авторов</h2>` + (albs.length ? `<div class="grid">${albs.map(albumCard).join('')}</div>`
         : `<p class="muted">Пока нет плейлистов${canUpload() ? ' — нажмите «Создать плейлист» и соберите свои песни в одном месте' : ''}.</p>`)
         + `<p class="muted" style="margin-top:16px;font-size:13px">Песни без плейлиста можно найти через «Поиск».</p>`;
       const own = canUpload() ? sorted.filter(t => ownerOf(t) === me.id) : [];
@@ -1115,6 +1115,7 @@ function albumCard(x){
   const a = x.a, u = x.u, n = albumTracks(a).length;
   return `<button class="card" data-album="${a.id}">${coverHtml({ id: a.id, cover: albumCover(a) })}<b>${esc(a.name)}</b><span>${esc(u.name)} · ${n} ${plural(n)}</span></button>`;
 }
+const atWarn = () => (!useAT && me) ? `<div class="setcard"><h3>⚠ Плейлисты пока видны только их авторам</h3><p class="muted" style="margin:0">Общая таблица плейлистов в базе ещё не создана, поэтому чужие плейлисты не отображаются. Владельцу сайта нужно один раз открыть Supabase → SQL Editor, вставить содержимое файла albums.sql и нажать Run, затем обновить страницу.${atErr ? ' Ответ базы: ' + esc(atErr) : ''}</p></div>` : '';
 function bindAlbums(root){ root.querySelectorAll('[data-album]').forEach(b => b.onclick = () => go('album', b.dataset.album)); }
 function userAlbumsHtml(u){
   const list = (u.albums || []).slice().sort((a, b) => (b.created || 0) - (a.created || 0)).map(a => ({ a, u }));
@@ -2443,7 +2444,7 @@ $('#logoutSide').onclick = logout;
 
 /* ---------- init ---------- */
 /* ---------- облачный слой: аккаунты, треки, заявки ---------- */
-let snapU = {}, snapD = {}, suT = 0, useAT = false, snapA = {}, flushing = false;
+let snapU = {}, snapD = {}, suT = 0, useAT = false, snapA = {}, flushing = false, atErr = '';
 const checkPwCloud = async pw => !(await SB.auth.signInWithPassword({ email: MAIL(me.login), password: pw })).error;
 const rowToUser = r => Object.assign({ id: r.id, login: r.login, role: r.role, main: !!r.main, salt: r.id, created: Date.parse(r.created) || 0 }, r.data || {}, r.blocked ? { blocked: r.blocked } : {});
 const userRow = u => { const { id, login, role, main, blocked, created, salt, pw, email, phone, albums, ...rest } = u;
@@ -2455,7 +2456,7 @@ async function loadAll(){
   if (p.error || t.error){ toast('Нет связи с базой данных'); return false; }
   users = p.data.map(rowToUser); tracks = t.data.map(rowToTrack);
   const dd = d.data || []; requests = dd.filter(x => x.kind === 'req').map(x => x.data); tickets = dd.filter(x => x.kind === 'tix').map(x => x.data);
-  useAT = !al.error;
+  useAT = !al.error; atErr = al.error ? (al.error.message || 'ошибка') : '';
   const legacy = {};
   if (useAT){
     users.forEach(u => { legacy[u.id] = Array.isArray(u.albums) ? u.albums : []; u.albums = []; });
