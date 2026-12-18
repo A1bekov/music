@@ -2030,7 +2030,6 @@ const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); const n = pa
 function applyTheme(th){
   const t = Object.assign({}, THEME_DEF, th || {}), r = document.documentElement.style;
   const ny = Object.assign({}, NY_DEF, t.ny);
-  if (ny.on) Object.assign(t, { mode: 'grad', c1: '#e5383b', c2: '#2a9d5c', angle: 135 });
   applyNY(ny);
   const c2 = t.mode === 'grad' ? t.c2 : t.c1;
   const a = hexRgb(t.c1), b = hexRgb(c2), mid = a.map((v, i) => Math.round((v + b[i]) / 2));
@@ -2336,7 +2335,7 @@ function themeCardHtml(){
     <p class="muted" style="font-size:13px">Выберите цвет приложения: один цвет или градиент. Цвет влияет на кнопки, ползунки и свечение при наведении.</p>
     <div class="field modeseg"><label>Вид</label><div class="seg" id="modeSeg">${[['light', 'Светлая'], ['dark', 'Тёмная'], ['auto', 'Как в системе']].map(m => `<button data-vm="${m[0]}" class="${A1Mode.get() === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div></div>
      <div class="nybox"><h4>🎄 Новогодняя тема</h4>
-      <p class="muted" style="font-size:13px">Снег, шапка на аватарке, гирлянда и праздничные цвета (красный и зелёный). Пока тема включена, ваши цвета не используются. ${nyLine()}</p>
+      <p class="muted" style="font-size:13px">Снег, шапка на аватарке, гирлянда и праздничные цвета (красный и зелёный). При включении ставятся красный и зелёный цвета — их можно поменять ниже. ${nyLine()}</p>
       <div class="seg" id="nySeg"><button data-ny="0" class="${nyCfg().on ? '' : 'on'}">Выкл</button><button data-ny="1" class="${nyCfg().on ? 'on' : ''}">Вкл</button></div>
       <div id="nyOpts" ${nyCfg().on ? '' : 'hidden'}>${[['snow', 'Снег'], ['hat', 'Шапка на аватарке'], ['lights', 'Гирлянда']].map(o => `<label class="chk"><input type="checkbox" data-nyo="${o[0]}" ${nyCfg()[o[0]] ? 'checked' : ''}><span>${o[1]}</span></label>`).join('')}</div></div>
      <div class="thprev" id="thPrev"></div>
@@ -2411,7 +2410,13 @@ function bindTheme(){
   $('#thC2').oninput = e => upd({ c2: e.target.value });
   $('#thAng').oninput = e => upd({ angle: +e.target.value });
   $('#nySeg').querySelectorAll('button').forEach(b => b.onclick = () => {
-    const on = b.dataset.ny === '1'; upd({ ny: Object.assign(nyCfg(), { on }) });
+    const on = b.dataset.ny === '1', cur = curTheme(), cfg = nyCfg();
+    if (on && !cfg.on){
+      upd({ ny: Object.assign(cfg, { on, prev: { mode: cur.mode, c1: cur.c1, c2: cur.c2, angle: cur.angle } }), mode: 'grad', c1: '#e5383b', c2: '#2a9d5c', angle: 135 });
+    } else if (!on && cfg.on){
+      const pv = cfg.prev, ny = Object.assign(cfg, { on }); delete ny.prev;
+      upd(pv ? Object.assign({ ny }, pv) : { ny });
+    } else upd({ ny: Object.assign(cfg, { on }) });
     $('#nySeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#nyOpts').hidden = !on; if (on) toast(nyLine());
   });
   $('#nyOpts').querySelectorAll('[data-nyo]').forEach(i => i.onchange = () => upd({ ny: Object.assign(nyCfg(), { [i.dataset.nyo]: i.checked }) }));
