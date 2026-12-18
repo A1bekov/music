@@ -1366,7 +1366,12 @@ function bind(){
 function bindRows(root){
   root.querySelectorAll('.row').forEach(r => r.onclick = e => {
     if (e.target.closest('[data-like]')){ toggleLike(e.target.closest('[data-like]').dataset.like); return; }
-    if (e.target.closest('[data-more]')){ trackMenu(e.target.closest('[data-more]').dataset.more); return; }
+    if (e.target.closest('[data-more]')){
+      e.stopPropagation();
+      try { trackMenu(e.target.closest('[data-more]').dataset.more); }
+      catch (err) { console.error(err); toast('Ошибка меню: ' + err.message); }
+      return;
+    }
     play(r.dataset.id, curList);
   });
 }
