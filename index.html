@@ -980,7 +980,7 @@ function askMeta(file, i, n, def){
         <button class="btn ghost" id="mPick" type="button">${ic('plus')} Выбрать фото</button><button class="btn ghost" id="mClr" type="button" hidden>Убрать</button></div></div>
       <div class="muted" id="mDup" style="font-size:13px;min-height:18px"></div>
       <div class="err" id="sErr"></div>
-      <div class="row-btns"><button class="btn ghost" id="mNo" type="button">Пропустить</button><button class="btn" id="mOk" type="button"></button></div>`);
+      <div class="row-btns" style="flex-direction:column-reverse;gap:8px;align-items:stretch"><button class="btn ghost" id="mNo" type="button" style="width:100%;justify-content:center;flex:none">Пропустить</button><button class="btn" id="mOk" type="button" style="width:100%;justify-content:center;flex:none;white-space:normal;min-height:46px"></button></div>`);
     const finish = v => { if (done) return; done = true; obs.disconnect(); closeSheet(); res(v); };
     const obs = new MutationObserver(() => { if (!$('#overlay').classList.contains('open')) finish(null); });
     obs.observe($('#overlay'), { attributes: true, attributeFilter: ['class'] });
@@ -2427,11 +2427,13 @@ async function finalizeSubs(){            // автор докладывает �
 async function approveSub(id){
   const x = submissions.find(v => v.id === id); if (!x || x.status !== 'pending' || !isMod(me)) return;
   if (x.dup && !confirm(`Такой трек уже есть в библиотеке. Всё равно опубликовать «${x.title}»?`)) return;
-  x.status = 'approved'; x.by = me.login; x.decided = Date.now(); x.seen = false;
+  x.status = 'approved'; x.by = me.login; x.decided = Date.now(); x.seen = false; x.published = false;
+  const r = await saveSubs();
+  if (!r.ok){ x.status = 'pending'; delete x.by; delete x.decided; render(); return; }      // решение не записалось — заявка остаётся в очереди
   const t = { id: x.id, title: x.title, artist: x.artist, owner: x.userId, url: x.url, path: x.path, cover: x.cover || '', duration: x.duration || 0, added: Date.now() };
-  try { await dbPut(t, true); x.published = true; if (!tracks.some(v => v.id === t.id)) tracks.push(t); toast('Трек опубликован'); }
-  catch (e) { x.published = false; toast('Одобрено: трек появится на сайте, как только автор откроет его'); }
-  await saveSubs(); render();
+  try { await dbPut(t, true); x.published = true; if (!tracks.some(v => v.id === t.id)) tracks.push(t); await saveSubs(); toast('Трек принят и опубликован'); }
+  catch (e) { toast('Принято: трек появится на сайте, как только автор откроет его'); }
+  render();
 }
 function rejectSub(id){
   const x = submissions.find(v => v.id === id); if (!x || x.status !== 'pending' || !isMod(me)) return;
@@ -2442,7 +2444,8 @@ function rejectSub(id){
     subBusy++;
     x.status = 'rejected'; x.by = me.login; x.decided = Date.now(); x.seen = false; x.reason = $('#rjWhy').value.trim().slice(0, 200);
     closeSheet(); try { if (x.path) await SB.storage.from('audio').remove([x.path]); } catch (e) {}
-    try { await saveSubs(); } finally { subBusy--; }
+    let r; try { r = await saveSubs(); } finally { subBusy--; }
+    if (!r.ok){ x.status = 'pending'; delete x.by; delete x.decided; delete x.reason; render(); return; }   // не записалось — остаётся в очереди, ошибка видна
     render(); toast('Трек отклонён');
   };
 }
@@ -2768,8 +2771,11 @@ async function saveSubs(){
     for (const x of submissions){
       const j = JSON.stringify(x); if (snapS[x.id] === j) continue;
       if (snapS[x.id] && !isMod(me) && x.status === 'pending') continue;   // автор не может вернуть в очередь уже решённую заявку
-      const q = await SB.from('a1_subs').upsert({ id: x.id, user_id: x.userId, status: x.status, created: x.created, data: x });
-      if (q.error){ err = q.error.message || 'ошибка'; break; } snapS[x.id] = j;
+      let q;
+      if (snapS[x.id]) q = await SB.from('a1_subs').update({ status: x.status, data: x }).eq('id', x.id).select('id');
+      else q = await SB.from('a1_subs').insert({ id: x.id, user_id: x.userId, status: x.status, created: x.created, data: x }).select('id');
+      if (q.error || !q.data || !q.data.length){ err = q.error ? (q.error.message || 'ошибка') : 'нет прав на изменение заявки'; break; }
+      snapS[x.id] = j;
     }
     if (!err) for (const id of Object.keys(snapS)){
       if (submissions.some(x => x.id === id)) continue;
