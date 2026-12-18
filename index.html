@@ -879,6 +879,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 .trk2 .t-title,.trk2 .t-art{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:900px){.trk2{grid-template-columns:1fr}}
 </style>
+<style>.psec-off{display:none!important}</style>
 </head>
 <body>
 
@@ -1367,7 +1368,7 @@ function render(){
         : `<p class="muted">Пока нет плейлистов${canUpload() ? ' — нажмите «Создать плейлист» и соберите свои песни в одном месте' : ''}.</p>`)
         + `<p class="muted" style="margin-top:16px;font-size:13px">Песни без плейлиста можно найти через «Поиск».</p>`;
       const own = canUpload() ? sorted.filter(t => ownerOf(t) === me.id) : [];
-      if (own.length){ html += `<h2>Моя библиотека</h2><p class="muted" style="margin:-6px 0 8px;font-size:13px">Все ваши загруженные песни — видны только вам на главной. Здесь их можно изменить, удалить и добавить в плейлист.</p>` + rowsHtml(own); curList = own.map(t => t.id); }
+      if (own.length){ html += `<h2>Моя библиотека</h2><p class="muted" style="margin:-6px 0 8px;font-size:13px">Все ваши загруженные песни — видны только вам на главной. Здесь их можно изменить, удалить и добавить в плейлист.</p>` + '<div class="trk2">' + rowsHtml(own) + '</div>'; curList = own.map(t => t.id); }
       html += canUpload() ? `<div style="height:10px"></div>` + dropZone() : '';
     }
   }
@@ -4084,7 +4085,6 @@ profileHtml = function(){
     ${own.length ? `<label class="muted" style="font-size:13px">Закреплённый трек</label><select id="s4pin" style="${S4I}"><option value="">Не закреплять</option>${own.map(t => opt(t, t.id === me.pinned)).join('')}</select>` : ''}
     <label class="muted" style="font-size:13px">Фон профиля</label>${me.banner ? `<select id="s4bg" disabled style="${S4I};opacity:.5"><option>Недоступно</option></select><p class="muted" style="font-size:12px;margin:-4px 0 10px">У вас установлен баннер. Чтобы выбрать фон, сначала удалите баннер.</p>` : `<select id="s4bg" style="${S4I}">${BG4.map((x, i) => `<option value="${i}"${(me.bg | 0) === i ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>`}
     <div class="actions"><button class="btn" id="s4save">Сохранить</button><button class="btn ghost" id="s4year">🎄 Итоги года</button>${isTeam(me) ? '<button class="btn ghost" id="s4log">Журнал действий</button>' : ''}</div>
-    ${badgesHtml4(me)}
     ${own.length ? `<h3>Отложенная публикация</h3><select id="s4tr" style="${S4I}">${own.map(t => opt(t)).join('')}</select><input id="s4dt" type="datetime-local" style="${S4I}">
       <div class="actions"><button class="btn ghost" id="s4sch">Запланировать</button><button class="btn ghost" id="s4now">Опубликовать сразу</button></div>
       ${sch.map(t => `<div class="kv"><span>${esc(t.title)}</span><span>${dt(t.publishAt)}</span></div>`).join('')}` : ''}
@@ -4142,6 +4142,45 @@ async function s4Log(){
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'журнал.csv'; a.click();
   };
 }
+
+/* ---------- профиль: главная + разделы в меню «⋯» ---------- */
+let profTab = 'main';
+const PTABS = [['edit', 'Редактировать профиль', 'edit'], ['about', 'О себе, фон и статистика', 'user'], ['account', 'Аккаунт и безопасность', 'shield'],
+  ['theme', 'Оформление и темы', 'list'], ['support', 'Поддержка', 'list'], ['role', 'Исполнитель и загрузки', 'up'], ['privacy', 'Конфиденциальность и документы', 'shield']];
+const _go5 = go;
+go = function(v, arg){ if (v === 'profile' && view !== 'profile') profTab = 'main'; return _go5.apply(this, arguments); };
+const _ph5 = profileHtml;
+profileHtml = function(){
+  const root = document.createElement('div'); root.innerHTML = _ph5();
+  const vis = k => k === 'sub' ? profTab !== 'main' : k === 'main' ? profTab === 'main' : profTab === k;
+  const mark = (el, k) => { el.dataset.sec = k; if (!vis(k)) el.classList.add('psec-off'); };
+  [...root.children].forEach(el => {
+    if (el.classList.contains('prof')){
+      el.insertAdjacentHTML('beforeend', `<button class="icon-btn" id="profMore" title="Ещё" style="align-self:flex-start">${ic('more')}</button>`);
+      const tl = (PTABS.find(x => x[0] === profTab) || [])[1];
+      el.insertAdjacentHTML('afterend', `<div class="actions psec-sub${profTab === 'main' ? ' psec-off' : ''}" data-sec="sub" style="align-items:center"><button class="btn ghost" id="profBack">‹ Назад</button><h2 style="margin:0">${esc(tl || '')}</h2></div>`);
+    } else if (el.classList.contains('stats')){ mark(el, 'main'); el.insertAdjacentHTML('afterend', `<div data-sec="main"${vis('main') ? '' : ' class="psec-off"'}>${badgesHtml4(me)}</div>`); }
+    else if (el.id === 's4card') mark(el, 'about');
+    else if (el.tagName === 'H2' || el.classList.contains('trk2')) mark(el, 'main');
+    else if (el.style && el.style.maxWidth === '520px'){
+      let after = false;
+      [...el.children].forEach(c => {
+        if (c.tagName === 'H2'){ after = true; c.remove(); return; }
+        let k = 'edit';
+        if (after){ const t = c.textContent.slice(0, 70); k = /Почта|Пароль/.test(t) ? 'account' : /Тем|Оформл|Цвет|Стиль/.test(t) ? 'theme' : /Поддерж|Обращен|Написать/.test(t) ? 'support' : /Исполнител/.test(t) ? 'role' : 'privacy'; }
+        mark(c, k);
+      });
+    }
+  });
+  return root.innerHTML;
+};
+const _bp5 = bindProfile;
+bindProfile = function(){
+  _bp5();
+  const m = $('#profMore'), b = $('#profBack');
+  if (m) m.onclick = () => menu('Профиль', PTABS.map(([k, label, icon]) => ({ label, icon, fn: () => { profTab = k; render(); $('#main').scrollTop = 0; } })));
+  if (b) b.onclick = () => { profTab = 'main'; render(); $('#main').scrollTop = 0; };
+};
 </script>
 </body>
 </html>
