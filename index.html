@@ -1001,6 +1001,17 @@ function resizeBanner(file){
     img.src = url;
   });
 }
+const IMG_MIN = { avatar: { w: 512, h: 512, t: 'квадратное фото от 512×512 px (лучше 1000×1000)' }, banner: { w: 1200, h: 400, t: 'фото 1200×400 px, пропорции 3:1 (лучше 1800×600)' } };
+function imgSize(file){
+  return new Promise(res => { const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); res({ w: img.width, h: img.height }); };
+    img.onerror = () => { URL.revokeObjectURL(url); res({ w: 0, h: 0 }); }; img.src = url; });
+}
+async function sizeOk(file, kind){
+  const m = IMG_MIN[kind], d = await imgSize(file);
+  if (d.w >= m.w && d.h >= m.h) return true;
+  return askConfirm(`Размер фото ${d.w}×${d.h} px — оно будет выглядеть размытым. Рекомендуем ${m.t}. Всё равно использовать это фото?`, 'Использовать');
+}
 function pickImage(){ return new Promise(res => { const f = $('#fileImg'); f.value = ''; f.onchange = () => res(f.files[0] || null); f.click(); }); }
 function getDuration(file){
   return new Promise(res => {
@@ -1474,7 +1485,7 @@ function userViewHtml(id){
     ${userAlbumsHtml(u)}
     <h2>Загруженные треки</h2>` + (list.length ? rowsHtml(list) : `<div class="drop"><p>Этот пользователь пока ничего не загрузил</p></div>`);
 }
-const HIST_T = { name: 'Имя', avatar: 'Аватарка', pw: 'Пароль', email: 'Почта', trackedit: 'Трек изменён', role: 'Роль', block: 'Блокировка', unblock: 'Разблокировка' };
+const HIST_T = { name: 'Имя', login: 'Логин', avatar: 'Аватарка', pw: 'Пароль', email: 'Почта', trackedit: 'Трек изменён', role: 'Роль', block: 'Блокировка', unblock: 'Разблокировка' };
 async function loadTeamInfo(id){
   const box = $('#teamInfo'); if (!box || !SB) return;
   const [h, c] = await Promise.all([
@@ -1488,6 +1499,7 @@ async function loadTeamInfo(id){
   const line = e => {
     let b = '';
     if (e.type === 'name') b = `Сменил(а) имя: «${esc(e.old)}» → «${esc(e.new)}»`;
+    else if (e.type === 'login') b = `Сменил(а) логин: @${esc(e.old)} → @${esc(e.new)}`;
     else if (e.type === 'avatar') b = `Сменил(а) аватарку. Старая: ` + (typeof e.old === 'string' && e.old.startsWith('data:image/') ? `<img src="${esc(e.old)}" alt="">` : 'не было');
     else if (e.type === 'pw') b = 'Сменил(а) пароль';
     else if (e.type === 'email') b = `Почта: ${esc(e.old || 'не было')} → ${esc(e.new || 'удалена')}`;
@@ -2265,10 +2277,11 @@ function profileHtml(){
     ${canUpload() ? `<div class="stat"><b>${own.length}</b><span>моих загрузок · ${(size / 1048576).toFixed(0)} МБ</span></div>` : ''}</div>
     <div style="max-width:520px">
       <div class="field"><label>Имя</label><input id="pName" value="${esc(me.name)}" maxlength="30"></div>
-      <div class="actions"><button class="btn" id="saveName">Сохранить имя</button><button class="btn ghost" id="chAvatar">${ic('up')} Сменить аватар</button>
+      <div class="actions"><button class="btn" id="saveName">Сохранить имя</button><button class="btn ghost" id="chLogin">@ Сменить логин</button><button class="btn ghost" id="chAvatar">${ic('up')} Сменить аватар</button>
       ${me.avatar ? `<button class="btn ghost" id="rmAvatar">Убрать</button>` : ''}
       <button class="btn ghost" id="chBanner">${ic('up')} ${me.banner ? 'Сменить баннер' : 'Поставить баннер'}</button>
       ${me.banner ? `<button class="btn ghost" id="rmBanner">Убрать баннер</button>` : ''}</div>
+      <p class="muted" style="font-size:12px;line-height:1.5;margin:-4px 0 16px">📐 <b>Аватар:</b> квадратное фото от <b>512×512 px</b> (лучше 1000×1000). <b>Баннер:</b> <b>1200×400 px</b> (пропорции 3:1, лучше 1800×600). Фото меньшего размера будут выглядеть размытыми, а лишнее по краям обрежется.</p>
       <div class="setcard"><h3>Рамка аватарки</h3>
         <p class="muted" style="font-size:13px;margin:0">Выберите украшение для аватарки — его увидят все пользователи.</p>
         <div class="frgrid">${[['none', 'Без рамки']].concat(FRAMES).map(f => `<button class="frbtn${(me.frame === f[0] || (f[0] === 'none' && !me.frame && !(nyCfg().on && nyCfg().hat))) ? ' on' : ''}" data-fr="${f[0]}"><div class="avatar${f[0] !== 'none' ? ' fr-' + f[0] : ''}" ${me.avatar ? `style="background-image:url(${me.avatar})"` : ''}>${me.avatar ? '' : esc((me.name || me.login).trim().charAt(0).toUpperCase())}</div><span>${f[1]}</span></button>`).join('')}</div></div>
@@ -2303,9 +2316,9 @@ function bindProfile(){
   { const b = $('#newTixP'); if (b) b.onclick = ticketSheet; }
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   renderAvatar($('#profAvatar'));
-  const setAv = async () => { const f = await pickImage(); if (!f) return; logEv(me.id, 'avatar', { old: me.avatar || '' }); me.avatar = await resizeImage(f, 256); saveUsers(); render(); toast('Аватар обновлён'); };
+  const setAv = async () => { toast('Аватар: ' + IMG_MIN.avatar.t); const f = await pickImage(); if (!f || !(await sizeOk(f, 'avatar'))) return; logEv(me.id, 'avatar', { old: me.avatar || '' }); me.avatar = await resizeImage(f, 400); saveUsers(); render(); toast('Аватар обновлён'); };
   on('#profAvatar', setAv); on('#chAvatar', setAv);
-  const setBn = async () => { const f = await pickImage(); if (!f) return; me.banner = await resizeBanner(f); saveUsers(); render(); toast('Баннер обновлён'); };
+  const setBn = async () => { toast('Баннер: ' + IMG_MIN.banner.t); const f = await pickImage(); if (!f || !(await sizeOk(f, 'banner'))) return; me.banner = await resizeBanner(f); saveUsers(); render(); toast('Баннер обновлён'); };
   document.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => {
     me.frame = b.dataset.fr; saveUsers();
     const m = $('#main'), st = m ? m.scrollTop : 0; render(); if (m) m.scrollTop = st;
@@ -2315,6 +2328,7 @@ function bindProfile(){
   on('#rmBanner', () => { me.banner = ''; saveUsers(); render(); toast('Баннер убран'); });
   on('#rmAvatar', () => { logEv(me.id, 'avatar', { old: me.avatar || '' }); me.avatar = ''; saveUsers(); render(); });
   on('#saveName', () => { const nn = $('#pName').value.trim() || me.login; if (nn !== me.name) logEv(me.id, 'name', { old: me.name, new: nn }); me.name = nn; saveUsers(); render(); toast('Сохранено'); });
+  on('#chLogin', editLogin);
   on('#logoutBtn', logout);
   on('#editContacts', editContacts); on('#editPw', editPw);
   on('#wipe', async () => {
@@ -2365,6 +2379,45 @@ function editContacts(){
     logEv(me.id, 'email', { old: oldMk, new: me.email ? me.email.mask : '' });
     if (setM) me.consent = { v: POLICY_V, at: Date.now() };
     saveContacts(mRaw); saveUsers(); closeSheet(); render(); toast('Почта сохранена');
+  });
+}
+const LOGIN_CD = 7 * 864e5;   // менять логин (@user) можно не чаще раза в 7 дней
+function editLogin(){
+  const left = (me.loginAt || 0) + LOGIN_CD > Date.now();
+  openSheet(`<h3>Смена логина (@user)</h3>
+    <p class="muted" style="font-size:13px;line-height:1.45;margin:0 0 12px">⚠ Логин можно менять <b>только раз в 7 дней</b>. После смены следующая будет доступна только через 7 дней. Входить в аккаунт нужно будет уже по новому логину.</p>
+    ${left ? `<div class="err">Сейчас сменить нельзя. Следующая смена будет доступна: ${dt(me.loginAt + LOGIN_CD)}</div>` : `
+    <div class="field"><label>Новый логин (3–24 символа: буквы, цифры, _ . -)</label><input id="lNew" maxlength="24" autocomplete="off" placeholder="${esc(me.login)}"></div>
+    <div class="field"><label>Текущий пароль</label><input id="lPw" type="password" autocomplete="current-password"></div>
+    <div class="err" id="sErr"></div>`}
+    <div class="row-btns"><button class="btn ghost" id="lNo">${left ? 'Закрыть' : 'Отмена'}</button>${left ? '' : '<button class="btn" id="lOk">Сменить</button>'}</div>`);
+  $('#lNo').onclick = closeSheet;
+  if (left) return;
+  $('#lOk').onclick = () => busy($('#lOk'), async () => {
+    const err = m => { $('#sErr').textContent = m; };
+    const nl = $('#lNew').value.trim();
+    if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(nl)) return err('Логин: 3–24 символа — буквы, цифры, _ . -');
+    if (nl === me.login) return err('Это ваш текущий логин');
+    if (users.some(u => u.id !== me.id && (u.login || '').toLowerCase() === nl.toLowerCase())) return err('Этот логин уже занят');
+    // срок проверяем по данным на сервере, а не по тому, что лежит в браузере
+    const fr = await SB.from('a1_profiles').select('data').eq('id', me.id).maybeSingle();
+    const at = (fr.data && fr.data.data && fr.data.data.loginAt) || me.loginAt || 0;
+    if (at + LOGIN_CD > Date.now()){ me.loginAt = at; return err('Менять логин можно раз в 7 дней. Следующая смена: ' + dt(at + LOGIN_CD)); }
+    if (!(await checkPwCloud($('#lPw').value))) return err('Неверный пароль');
+    const old = me.login, oldMail = MAIL(old), newMail = MAIL(nl), mailChanges = oldMail !== newMail;
+    if (mailChanges){
+      const ur = await SB.auth.updateUser({ email: newMail });
+      if (ur.error) return err('Ошибка: ' + ur.error.message);
+      if (!ur.data || !ur.data.user || ur.data.user.email !== newMail) return err('Не удалось сменить логин: в Supabase отключите «Confirm email» (Authentication → Providers → Email)');
+    }
+    const q = await SB.from('a1_profiles').update({ login: nl }).eq('id', me.id).select('id');
+    if (q.error || !(q.data && q.data.length)){
+      if (mailChanges) await SB.auth.updateUser({ email: oldMail });
+      const m = q.error ? q.error.message : '';
+      return err(/duplicate|unique/i.test(m) ? 'Этот логин уже занят' : /7 days/i.test(m) ? 'Менять логин можно только раз в 7 дней' : 'Не удалось сменить логин' + (m ? ': ' + m : ''));
+    }
+    me.login = nl; me.loginAt = Date.now(); saveUsers(); logEv(me.id, 'login', { old, new: nl });
+    closeSheet(); render(); toast('Логин изменён: @' + nl);
   });
 }
 function editPw(){
