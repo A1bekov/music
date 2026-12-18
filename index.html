@@ -16,6 +16,8 @@ if(mq&&mq.addEventListener)mq.addEventListener('change',function(){if(get()==='a
 })();
 </script>
 <title>A1bekovMusic</title>
+<meta name="description" content="A1bekovMusic — музыкальный сервис: слушайте треки, собирайте плейлисты, загружайте свою музыку.">
+<meta property="og:type" content="website"><meta property="og:title" content="A1bekovMusic"><meta property="og:description" content="Музыкальный сервис: слушайте треки, собирайте плейлисты, загружайте свою музыку.">
 <style>
 :root{
   --bg:#08080a; --panel:#131315; --panel2:#1c1c1f; --line:#2c2c30;
@@ -959,7 +961,7 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 <div class="overlay" id="policyOv" style="z-index:300"><div class="sheet policy" id="policyBox"></div></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
-<div class="consentscr" id="consentScr"><div class="lockbox"><svg><use href="#i-shield"/></svg><h1>Примите политику конфиденциальности</h1><p>Ваш аккаунт временно закрыт. Чтобы продолжить пользоваться сервисом, нужно прочитать и принять Политику конфиденциальности. Как только вы её примете, доступ откроется.</p><p style="margin-bottom:12px"><a href="#" data-policy>Читать Политику конфиденциальности</a></p><label class="chk"><input type="checkbox" id="cgAgree"><span>Я принимаю Политику конфиденциальности и согласен(на) на обработку моих данных.</span></label><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="cgOk" disabled>Принять</button><button class="btn ghost" id="cgOut">Выйти из аккаунта</button></div></div></div>
+<div class="consentscr" id="consentScr"><div class="lockbox"><svg><use href="#i-shield"/></svg><h1>Примите Условия использования и политику конфиденциальности</h1><p>Ваш аккаунт временно закрыт. Чтобы продолжить пользоваться сервисом, нужно прочитать и принять обновлённые Условия использования и Политику конфиденциальности. Как только вы её примете, доступ откроется.</p><p style="margin-bottom:12px"><a href="#" data-terms>Читать Условия использования</a> · <a href="#" data-policy>Читать Политику конфиденциальности</a></p><label class="chk"><input type="checkbox" id="cgAgree"><span>Я принимаю Условия использования и Политику конфиденциальности и согласен(на) на обработку моих данных.</span></label><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="cgOk" disabled>Принять</button><button class="btn ghost" id="cgOut">Выйти из аккаунта</button></div></div></div>
 <div class="lockscr" id="lockScr"><div class="lockbox"><svg><use href="#i-shield"/></svg><h1>Сайт временно закрыт</h1><p id="lockMsg"></p><button class="btn ghost" id="lockOut">Выйти из аккаунта</button></div></div>
 <input type="file" id="fileAudio" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" multiple hidden>
 <input type="file" id="fileImg" accept="image/*" hidden>
@@ -980,6 +982,27 @@ const fmt = s => { if (!isFinite(s)) return '0:00'; s = Math.floor(s); return Ma
 /* ---------- Supabase (общая база для всех посетителей) ---------- */
 const SB_URL = 'https://lzfeabmyfcvcqavdaexq.supabase.co', SB_KEY = 'sb_publishable_lwEUBPSJlt3ECCDo_DYrqw_yA1ccoHL';
 const SB = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+
+/* ---------- безопасные картинки: в CSS попадают только data:image или файлы нашего Storage ---------- */
+const SAFE_IMG = /^(data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+|https:\/\/lzfeabmyfcvcqavdaexq\.supabase\.co\/storage\/v1\/object\/public\/[A-Za-z0-9._~\-\/%]+)$/;
+const _suC = new Map();
+const safeUrl = s => {
+  s = String(s || ''); if (!s) return '';
+  const k = s.length > 200 ? s.length + s.slice(0, 40) + s.slice(-40) : s;
+  let v = _suC.get(k); if (v === undefined){ v = SAFE_IMG.test(s) ? s : ''; if (_suC.size > 400) _suC.clear(); _suC.set(k, v); }
+  return v;
+};
+/* картинка → файл в Storage (бакет images); если не вышло — остаётся data: как раньше */
+async function putImage(dataUrl, kind){
+  if (!SB || typeof me === 'undefined' || !me || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return dataUrl;
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    const p = `${me.id}/${kind}-${uid()}.jpg`;
+    const u = await SB.storage.from('images').upload(p, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '31536000' });
+    if (u.error) throw u.error;
+    return SB.storage.from('images').getPublicUrl(p).data.publicUrl;
+  } catch (e) { return dataUrl; }
+}
 const MAIL = l => 'u' + hex(sha256(te.encode('a1m:' + l.toLowerCase()))).slice(0, 40) + '@a1bekovmusic.app';
 const putAudio = async t => {
   const ext = ((t.blob.name || 'a.mp3').split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3';
@@ -990,8 +1013,13 @@ const putAudio = async t => {
 };
 const dbPut = async (t, silent) => {
   if (t.blob) await putAudio(t);
-  const r = await SB.from('a1_tracks').upsert({ id: t.id, title: t.title, artist: t.artist, owner: t.owner, audio_url: t.url, audio_path: t.path || null,
-    cover: t.cover || '', duration: t.duration || 0, lyrics: t.lyrics || null, added: t.added || Date.now() });
+  const row = { title: t.title, artist: t.artist, owner: t.owner, audio_url: t.url, audio_path: t.path || null,
+    cover: t.cover || '', duration: t.duration || 0, lyrics: t.lyrics || null, added: t.added || Date.now() };
+  let r;
+  if (tracks.some(x => x.id === t.id)){
+    r = await SB.from('a1_tracks').update(row).eq('id', t.id).select('id');
+    if (!r.error && !(r.data && r.data.length)) r = { error: { message: 'нет прав на изменение трека' } };
+  } else r = await SB.from('a1_tracks').insert(Object.assign({ id: t.id }, row)).select('id');
   if (r.error){ if (!silent) toast('Ошибка сохранения: ' + r.error.message); throw r.error; }
 };
 const dbDel = async id => {
@@ -1017,7 +1045,7 @@ const byId = id => tracks.find(t => t.id === id);
 /* ---------- helpers ---------- */
 function hue(str){ let h = 0; for (const c of str) h = (h*31 + c.charCodeAt(0)) % 360; return h; }
 function coverStyle(t){
-  if (t && t.cover) return `background-image:url(${t.cover})`;
+  if (t && t.cover) return `background-image:url(${safeUrl(t.cover)})`;
   const h = hue(t ? t.id : 'x');
   const g = 38 + h % 22; return `background-image:linear-gradient(135deg,hsl(0 0% ${g+14}%),hsl(0 0% ${g-10}%))`;
 }
@@ -1034,7 +1062,7 @@ function resizeImage(file, size){
       const s = Math.min(img.width, img.height);
       const c = document.createElement('canvas'); c.width = c.height = size;
       c.getContext('2d').drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, size, size);
-      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .85));
+      URL.revokeObjectURL(url); putImage(c.toDataURL('image/jpeg', .85), 'img').then(res);
     };
     img.src = url;
   });
@@ -1046,7 +1074,7 @@ function resizeBanner(file){
       const W = 1200, H = 400, k = Math.max(W / img.width, H / img.height), w = W / k, h = H / k;
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       c.getContext('2d').drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, W, H);
-      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .8));
+      URL.revokeObjectURL(url); putImage(c.toDataURL('image/jpeg', .8), 'banner').then(res);
     };
     img.src = url;
   });
@@ -1128,6 +1156,7 @@ function askMeta(file, i, n, def){
         <div class="cover" id="ntCov" style="width:56px;height:56px;flex:none">${ic('note')}</div>
         <button class="btn ghost" id="ntPick" type="button">${ic('plus')} Выбрать фото</button><button class="btn ghost" id="ntClr" type="button" hidden>Убрать</button></div></div>
       <div class="muted" id="ntDup" style="font-size:13px;min-height:18px"></div>
+      <label class="chk"><input type="checkbox" id="ntRights"><span>Подтверждаю, что я автор или правообладатель этого трека либо у меня есть разрешение на его публикацию. <a href="#" data-terms>Условия использования</a></span></label>
       <div class="err" id="ntErr"></div>
       <div class="row-btns" style="flex-direction:column-reverse;gap:8px;align-items:stretch"><button class="btn ghost" id="ntNo" type="button" style="width:100%;justify-content:center;flex:none">Пропустить</button><button class="btn" id="ntOk" type="button" style="width:100%;justify-content:center;flex:none;white-space:normal;min-height:46px"></button></div>`);
     const finish = v => { if (done) return; done = true; obs.disconnect(); closeSheet(); res(v); };
@@ -1143,7 +1172,7 @@ function askMeta(file, i, n, def){
     $('#ntPick').onclick = async () => {
       const f = await pickImage(); if (!f) return;
       cover = await resizeImage(f, 400);
-      const c = $('#ntCov'); c.style.backgroundImage = `url(${cover})`; c.innerHTML = ''; $('#ntClr').hidden = false;
+      const c = $('#ntCov'); c.style.backgroundImage = `url(${safeUrl(cover)})`; c.innerHTML = ''; $('#ntClr').hidden = false;
     };
     $('#ntClr').onclick = () => { cover = ''; const c = $('#ntCov'); c.style.backgroundImage = ''; c.innerHTML = ic('note'); $('#ntClr').hidden = true; };
     $('#ntNo').onclick = () => finish(null);
@@ -1151,6 +1180,7 @@ function askMeta(file, i, n, def){
       const title = $('#ntTitle').value.trim(), artist = $('#ntArtist').value.trim();
       if (!title) return $('#ntErr').textContent = 'Напишите название песни';
       if (!artist) return $('#ntErr').textContent = 'Напишите автора';
+      if (!$('#ntRights').checked) return $('#ntErr').textContent = 'Подтвердите, что у вас есть права на этот трек';
       finish({ title, artist, cover });
     };
     setTimeout(() => $('#ntTitle') && $('#ntTitle').focus(), 50);
@@ -1211,7 +1241,7 @@ function setNav(){
 const FRAMES = [["santa", "Шапка"], ["grinch", "Гринч"], ["deer", "Олень"], ["garland", "Гирлянда"], ["snow", "Снег"], ["gold", "Золото"], ["neon", "Неон"], ["rainbow", "Радуга"], ["crown", "Корона"], ["halo", "Нимб"], ["cat", "Кошка"], ["devil", "Рожки"], ["hearts", "Сердца"], ["flowers", "Венок"], ["stars", "Звёзды"], ["fire", "Огонь"]];
 const frCls = u => (u && FRAMES.some(f => f[0] === u.frame)) ? ' fr-' + u.frame : '';
 function renderAvatar(el, big){
-  el.style.backgroundImage = profile.avatar ? `url(${profile.avatar})` : '';
+  el.style.backgroundImage = profile.avatar ? `url(${safeUrl(profile.avatar)})` : '';
   el.textContent = profile.avatar ? '' : (profile.name || 'W').trim().charAt(0).toUpperCase();
   el.classList.remove('r-admin', 'r-team'); [...el.classList].forEach(c => { if (c.startsWith('fr-')) el.classList.remove(c); });
   if (frCls(profile)) el.classList.add(frCls(profile).trim()); else if (profile && profile.frame === 'none') el.classList.add('fr-none');
@@ -1496,7 +1526,63 @@ function bindRows(root){
 
 /* ---------- navigation ---------- */
 let navPrev = { v: 'home', a: null };
-function go(v, arg = null){ if (v !== view || arg !== viewArg) navPrev = { v: view, a: viewArg }; view = v; viewArg = arg; $('#main').scrollTop = 0; render(); }
+function go(v, arg = null){ if (v !== view || arg !== viewArg) navPrev = { v: view, a: viewArg }; view = v; viewArg = arg; $('#main').scrollTop = 0; pushRoute(); render(); }
+/* ---------- адреса страниц: #/user/…, #/playlist/…, #/track/…; кнопка «Назад» работает внутри сайта ---------- */
+let routeReady = false, popping = false, fullPushed = false;
+function pathFor(v, a){ return v === 'home' ? '/' : v === 'pl' ? '/pl/' + a : v === 'album' ? '/playlist/' + a : v === 'user' ? '/user/' + a : '/' + v; }
+function pushRoute(){ if (!routeReady || !me) return; const h = '#' + pathFor(view, viewArg); if (location.hash !== h) history.pushState(null, '', h); }
+function syncHash(){
+  if (!routeReady || !me) return;
+  if (/^#\/track\//.test(location.hash) && $('#full').classList.contains('open')) return;
+  const h = '#' + pathFor(view, viewArg); if (location.hash !== h) history.replaceState(null, '', h);
+}
+function parseRoute(){
+  const p = (location.hash || '').replace(/^#\/?/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
+  const k = p[0] || 'home', a = p[1] || null;
+  if (k === 'track' && a) return { track: a };
+  if (k === 'playlist' && a) return { v: 'album', a };
+  if (k === 'user' && a) return { v: 'user', a };
+  if (k === 'pl' && a) return { v: 'pl', a };
+  if (['home', 'search', 'liked', 'playlists', 'profile', 'admin'].includes(k)) return { v: k, a: null };
+  return { v: 'home', a: null };
+}
+function routeValid(r){
+  if (r.v === 'user') return users.some(u => u.id === r.a);
+  if (r.v === 'pl') return playlists.some(p => p.id === r.a);
+  if (r.v === 'album') return !!findAlbum(r.a);
+  if (r.v === 'admin') return isPanel(me);
+  return true;
+}
+function applyRoute(){
+  if (!me) return false;
+  const r = parseRoute();
+  if (r.track){
+    if (!byId(r.track)){ toast('Трек не найден или удалён'); return false; }
+    closeSheet(); if (cur !== r.track) play(r.track, curList.includes(r.track) ? curList : [r.track]);
+    openFull(); return true;
+  }
+  closeSheet(); $('#full').classList.remove('open');
+  if (!routeValid(r)) return false;
+  if (r.v === view && r.a === viewArg) return false;
+  view = r.v; viewArg = r.a; $('#main').scrollTop = 0; render(); return true;
+}
+function onPop(){ if (!routeReady) return; popping = true; applyRoute(); syncHash(); setTimeout(() => { popping = false; }, 0); }
+window.addEventListener('popstate', onPop); window.addEventListener('hashchange', onPop);
+{ const _r = render; render = function(){ const x = _r.apply(this, arguments); syncHash(); return x; }; }
+new MutationObserver(() => {                  // полноэкранный плеер = своя страница #/track/…; «Назад» его закрывает
+  const open = $('#full').classList.contains('open');
+  if (open){ if (!routeReady || !cur) return; const h = '#/track/' + cur; if (location.hash !== h){ history.pushState(null, '', h); fullPushed = true; } }
+  else {
+    if (!/^#\/track\//.test(location.hash)){ fullPushed = false; return; }
+    if (popping){ fullPushed = false; return; }
+    if (fullPushed){ fullPushed = false; history.back(); } else history.replaceState(null, '', '#' + pathFor(view, viewArg));
+  }
+}).observe($('#full'), { attributes: true, attributeFilter: ['class'] });
+function copyLink(path){
+  const u = location.origin + location.pathname + '#' + path;
+  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Ссылка скопирована'),
+    () => openSheet(`<h3>Ссылка</h3><div class="field"><input readonly value="${esc(u)}" onfocus="this.select()"></div>`));
+}
 function openUser(id){ if (!id) return; closeSheet(); $('#full').classList.remove('open'); go('user', id); }
 function bindUsers(root){
   root.querySelectorAll('[data-user]').forEach(b => b.onclick = () => openUser(b.dataset.user));
@@ -1523,9 +1609,9 @@ function userViewHtml(id){
   const list = tracks.filter(t => ownerOf(t) === id).sort((a, b) => b.added - a.added);
   curList = list.map(t => t.id);
   const rc = u.role === 'team' ? ' r-team' : u.role === 'admin' ? ' r-admin' : '';
-  const av = `<div class="avatar${rc}${frCls(u)}" ${u.avatar ? `data-bigav="${u.id}" style="background-image:url(${u.avatar});cursor:pointer"` : ''}>${u.avatar ? '' : esc((u.name || u.login).trim().charAt(0).toUpperCase())}</div>`;
+  const av = `<div class="avatar${rc}${frCls(u)}" ${u.avatar ? `data-bigav="${u.id}" style="background-image:url(${safeUrl(u.avatar)});cursor:pointer"` : ''}>${u.avatar ? '' : esc((u.name || u.login).trim().charAt(0).toUpperCase())}</div>`;
   const total = list.reduce((s, t) => s + (t.duration || 0), 0);
-  const ubn = u.banner ? `<div class="pbanner" style="background-image:url(${u.banner});margin-top:12px"></div>` : '';
+  const ubn = u.banner ? `<div class="pbanner" style="background-image:url(${safeUrl(u.banner)});margin-top:12px"></div>` : '';
   return back + ubn + `<div class="uprof">${av}<div style="min-width:0"><small class="muted" style="font-weight:700;font-size:13px">Профиль</small>
     <h1 style="margin:6px 0 4px;word-break:break-word">${esc(u.name)}</h1>
     <div class="muted">@${esc(u.login)}<span class="role ${u.role}">${ROLE[u.role]}</span>${u.blocked ? '<span class="tag-blk">Заблокирован</span>' : ''}</div>
@@ -1675,6 +1761,8 @@ function trackMenu(id){
     { label: 'Добавить в плейлист', icon: 'plus', fn: () => addToPlaylistMenu(id) },
   ];
   if (users.some(u => u.id === ownerOf(t))) items.push({ label: 'Профиль автора', icon: 'user', fn: () => openUser(ownerOf(t)) });
+  items.push({ label: 'Скопировать ссылку', icon: 'list', fn: () => copyLink('/track/' + id) });
+  items.push({ label: 'Пожаловаться', icon: 'shield', fn: () => reportTrack(id) });
   if (view === 'album'){ const ax = findAlbum(viewArg); if (ax && canManageAlbum(ax.u)){
       const mv = d => () => { const ids = ax.a.ids, i = ids.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; saveUsers(); render(); };
       items.push({ label: 'Поднять выше в плейлисте', icon: 'up', fn: mv(-1) }, { label: 'Опустить ниже в плейлисте', icon: 'down', fn: mv(1) });
@@ -1744,6 +1832,7 @@ function setNowPlaying(t){
   ['#pCover','#mCover','#fCover'].forEach(i => { const e = $(i); e.setAttribute('style', t ? coverStyle(t) : ''); e.innerHTML = t && t.cover ? '' : ic('note'); });
   document.title = t ? `${t.title} — ${t.artist}` : 'A1bekovMusic';
   fullSync(t);
+  if (t && routeReady && $('#full').classList.contains('open')) history.replaceState(null, '', '#/track/' + t.id);
   if ('mediaSession' in navigator && t){
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: 'A1bekovMusic', artwork: t.cover ? [{ src: t.cover, sizes: '400x400', type: 'image/jpeg' }] : [] });
   }
@@ -2069,25 +2158,16 @@ function sha256(m){
 }
 const te=new TextEncoder();
 const hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join('');
-function kdf(secret,salt){
-  const s=te.encode(salt);let h=sha256(te.encode(salt+':'+secret));
-  const buf=new Uint8Array(32+s.length);buf.set(s,32);
-  for(let i=0;i<30000;i++){buf.set(h,0);h=sha256(buf);}
-  return hex(h);
-}
 
-const LS_U = 'a1_users', LS_R = 'a1_requests', LS_S = 'a1_session', LS_F = 'a1_fail', LS_T = 'a1_tickets', LS_REM = 'a1_remember';
-const ADMIN_ID = 'u_admin', POLICY_V = 1;
+const LS_S = 'a1_session', LS_F = 'a1_fail', LS_REM = 'a1_remember';
+const ADMIN_ID = 'u_admin', POLICY_V = 2;
 const ROLE = { team: 'Команда', admin: 'Администратор', moderator: 'Модератор', uploader: 'Исполнитель', user: 'Слушатель' };
-const SEED = {};
 let users = [], requests = [], tickets = [], submissions = [], me = null;
 const SITE0 = () => ({ on: false, msg: '', allow: [] });
 let site = SITE0();
 let subBusy = 0;                 // пока идёт действие с заявками, фоновое обновление их не трогает
 
 const loadJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
-function saveUsers(){ try { localStorage.setItem(LS_U, JSON.stringify(users)); } catch (e) { toast('Не удалось сохранить данные (нет места в браузере)'); } }
-function saveReqs(){ try { localStorage.setItem(LS_R, JSON.stringify(requests)); } catch (e) {} }
 const dt = ts => new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /* ---------- права ---------- */
@@ -2108,7 +2188,6 @@ function applyRole(){
   $('#uploadTop').hidden = !canUpload();
   $('#navAdmin').hidden = $('#bnAdmin').hidden = !st;
   $('#navAdmin').classList.add('adm'); $('#bnAdmin').classList.add('adm');
-  $('#navAdmin').firstChild.nextSibling && 0;
   document.body.classList.toggle('role-team', isTeam(me));
   document.body.classList.toggle('role-admin', !!me && me.role === 'admin');
   $('#admBadge').textContent = n; $('#admBadge').hidden = !n;
@@ -2119,33 +2198,20 @@ function applyRole(){
 }
 
 /* ---------- контакты ---------- */
+/* ---------- похожие логины: Admin и Аdmin (кириллическая «А») считаются одним логином ---------- */
+const LOGIN_CONF = (() => { const m = new Map(); const f = 'аеорсухкмнтвјѕԁӏіi10', t = 'aeopcyxkmhtbjsdllllo'; [...f].forEach((c, i) => m.set(c, t[i])); return m; })();
+const loginKey = l => [...String(l).toLowerCase()].map(c => LOGIN_CONF.get(c) || c).join('').replace(/[._-]/g, '');
+const mixedScript = l => /\p{Script=Cyrillic}/u.test(l) && /\p{Script=Latin}/u.test(l);
+const loginClash = (l, selfId) => users.find(u => u.id !== selfId && loginKey(u.login) === loginKey(l));
 const normMail = s => String(s).trim().toLowerCase();
 const okMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const maskMail = s => '••••••' + s.split('@')[0].slice(-2) + '@•••••';
-const rsalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
-const mkMail = (v, salt) => ({ h: kdf('email:' + v, salt), mask: maskMail(v) });
-const checkPw = (u, pw) => kdf(pw, u.salt) === u.pw;
+const mkMail = v => ({ mask: maskMail(v) });
 
 /* ---------- защита от подбора пароля ---------- */
 function lockLeft(l){ const f = loadJ(LS_F, {})[l]; return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0; }
 function failMark(l){ const a = loadJ(LS_F, {}), f = a[l] || { n: 0 }; f.n++; if (f.n >= 5) f.until = Date.now() + Math.min(900, 30 * 2 ** (f.n - 5)) * 1000; a[l] = f; localStorage.setItem(LS_F, JSON.stringify(a)); }
 function failClear(l){ const a = loadJ(LS_F, {}); delete a[l]; localStorage.setItem(LS_F, JSON.stringify(a)); }
-
-/* ---------- первичная настройка: аккаунт администратора + перенос старой музыки ---------- */
-function ensureAdmin(){
-  users = loadJ(LS_U, []); requests = loadJ(LS_R, []);
-  if (!Array.isArray(users)) users = []; if (!Array.isArray(requests)) requests = [];
-  tickets = loadJ(LS_T, []); if (!Array.isArray(tickets)) tickets = [];
-  let mig = false; users.forEach(u => { if (u.main && u.role !== 'team'){ u.role = 'team'; mig = true; } }); if (mig) saveUsers();
-  if (users.some(u => u.id === ADMIN_ID)) return;
-  const a = { id: ADMIN_ID, login: 'A1bekov', name: 'A1bekov', avatar: '', role: 'team', main: true,
-    salt: SEED.salt, pw: SEED.pw, email: SEED.email,
-    likes: tracks.filter(t => t.liked).map(t => t.id), playlists: [], created: Date.now(),
-    consent: { v: POLICY_V, at: Date.now(), by: 'owner' } };
-  const oldPl = loadJ('wave_pl', []); if (Array.isArray(oldPl)) a.playlists = oldPl;
-  const oldPr = loadJ('wave_profile', null); if (oldPr && oldPr.avatar) a.avatar = oldPr.avatar;
-  users.push(a); saveUsers();
-}
 
 /* ---------- тема оформления ---------- */
 const THEME_DEF = { mode: 'grad', c1: '#0a84ff', c2: '#5e5ce6', angle: 135 };
@@ -2194,6 +2260,7 @@ function enterApp(u, opts){
   applyTheme(me.theme);
   $('#auth').classList.remove('open');
   view = 'home'; viewArg = null; $('#main').scrollTop = 0; render();
+  routeReady = true; if (!applyRoute()) syncHash(); startRealtime();
   if (isStaff(me) && pendingCount()) toast(`Новых заявок на роль Исполнителя: ${pendingCount()}`);
   const mine = requests.filter(r => r.userId === me.id && r.status !== 'pending' && !r.seen);
   if (mine.length){ const r = mine[mine.length - 1]; toast(r.status === 'approved' ? 'Ваша заявка одобрена — вам выдана роль «Исполнитель»' : 'Ваша заявка отклонена администратором'); mine.forEach(x => x.seen = true); saveReqs(); }
@@ -2204,22 +2271,12 @@ function enterApp(u, opts){
   if (opts.fresh) setTimeout(() => askRemember(u, opts.pw, opts.login), 500);
 }
 function logout(){
-  SB && SB.auth.signOut(); stop(); $('#full').classList.remove('open'); closeSheet();
+  SB && SB.auth.signOut(); stop(); routeReady = false; stopRealtime(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} $('#full').classList.remove('open'); closeSheet();
   setSession(null); me = null; profile = { name: '', avatar: '' }; playlists = [];
   document.body.classList.remove('adm-mode', 'role-team', 'role-admin'); applyTheme(null); $('#lockScr').classList.remove('open'); $('#consentScr').classList.remove('open');
   try { navigator.credentials && navigator.credentials.preventSilentAccess && navigator.credentials.preventSilentAccess(); } catch (e) {}
   renderAuth('login');
 }
-function reloadStore(){
-  users = loadJ(LS_U, []); requests = loadJ(LS_R, []); tickets = loadJ(LS_T, []);
-  if (!me) return;
-  const u = users.find(x => x.id === me.id);
-  if (!u){ logout(); return; }
-  if (u.blocked){ logout(); showErr(blockMsg(u)); return; }
-  me = u; profile = me; playlists = me.playlists = me.playlists || []; me.likes = me.likes || [];
-  applyTheme(me.theme); render();
-}
-window.addEventListener('storage', e => { if (e.key === LS_U || e.key === LS_R || e.key === LS_T) reloadStore(); });
 
 
 /* ---------- политика конфиденциальности ---------- */
@@ -2233,15 +2290,120 @@ function openPolicy(){
   <h4>3. Конфиденциальность контактов</h4>
   <ul><li>Другим пользователям и администраторам почта не показывается: видны только последние 2 символа.</li><li>Ваш профиль (имя, аватарка, загруженные треки) виден всем пользователям сервиса.</li><li>Для безопасности участникам Команды доступны: почта, журнал изменений профиля (старые имена и аватарки, смены пароля и почты), удалённые треки.</li><li>Сам пароль нигде не хранится в открытом виде.</li></ul>
   <h4>4. Передача третьим лицам</h4>
-  <ul><li>Данные не передаются третьим лицам.</li></ul>
+  <ul><li>Данные не передаются третьим лицам, кроме поставщика хостинга и базы данных, который хранит их по нашему поручению. Жалобы правообладателей могут быть переданы лицу, на которое они поданы, в объёме, необходимом для их рассмотрения.</li></ul>
   <h4>5. Ваши права</h4>
   <ul><li>Вы можете в любой момент изменить или удалить контакты и пароль в разделе «Профиль и настройки».</li><li>Вы можете удалить аккаунт — все связанные с ним данные будут стёрты.</li><li>Согласие можно отозвать, удалив контакты или аккаунт.</li></ul>
   <h4>6. Хранение</h4>
-  <ul><li>Данные хранятся в браузере на вашем устройстве.</li></ul>
+  <ul><li>Аккаунты, плейлисты и загруженная музыка хранятся в облачной базе данных (Supabase). Доступ к данным ограничен правилами безопасности. Пароли в открытом виде не хранятся.</li></ul>
   <div class="row-btns"><button class="btn" id="polClose">Понятно</button></div>`;
   $('#policyOv').classList.add('open');
   $('#polClose').onclick = () => $('#policyOv').classList.remove('open');
 }
+
+/* ---------- условия использования, жалобы, форма правообладателя ---------- */
+function openDoc(html){ $('#policyBox').innerHTML = html + '<div class="row-btns"><button class="btn" id="polClose">Понятно</button></div>'; $('#policyOv').classList.add('open'); $('#polClose').onclick = () => $('#policyOv').classList.remove('open'); }
+function openTerms(){
+  openDoc(`<h3>Условия использования</h3><p class="muted" style="font-size:13px">Версия ${POLICY_V}</p>
+  <h4>1. Общие положения</h4><ul><li>Сервис A1bekovMusic позволяет слушать музыку, собирать плейлисты и публиковать собственные треки. Регистрируясь, вы принимаете эти условия и Политику конфиденциальности.</li></ul>
+  <h4>2. Аккаунт</h4><ul><li>Вы отвечаете за сохранность пароля и за действия в своём аккаунте. Один человек — один аккаунт.</li><li>Запрещено выдавать себя за другого человека, в том числе с помощью похожих по написанию логинов.</li></ul>
+  <h4>3. Загрузка музыки и авторские права</h4>
+  <ul><li>Загружать можно только то, на что у вас есть права: свои произведения или произведения, которые вам разрешил публиковать правообладатель.</li><li>Загружая трек, вы подтверждаете, что обладаете этими правами, и сами отвечаете за нарушение чужих прав.</li><li>Запрещено загружать чужую музыку без разрешения, а также треки с незаконным, оскорбительным, насильственным содержанием и спам.</li></ul>
+  <h4>4. Жалобы и удаление контента</h4>
+  <ul><li>На любой трек можно пожаловаться кнопкой «Пожаловаться». Правообладатели могут отправить заявление через форму «Правообладателям».</li><li>Мы вправе в любой момент скрыть или удалить трек, на который поступила обоснованная жалоба, или который нарушает эти условия, без предварительного уведомления.</li><li>Аккаунты, которые повторно нарушают чужие права, блокируются.</li></ul>
+  <h4>5. Модерация</h4><ul><li>Новые треки могут проверяться модераторами. Решение модератора об отклонении можно оспорить, написав в поддержку.</li></ul>
+  <h4>6. Ответственность</h4><ul><li>Сервис предоставляется «как есть». Мы стараемся сохранять ваши данные, но не гарантируем бесперебойную работу.</li></ul>
+  <h4>7. Изменения</h4><ul><li>Условия могут меняться. О существенных изменениях мы попросим вас принять новую версию при следующем входе.</li></ul>`);
+}
+function openDmca(){
+  openSheet(`<h3>Заявление правообладателя</h3>
+    <p class="muted" style="font-size:13px;line-height:1.45;margin:0 0 10px">Если трек опубликован на сайте без вашего разрешения, заполните форму. Заявление увидят модераторы и Команда.</p>
+    <div class="field"><label>Ваше имя или название организации *</label><input id="dmName" maxlength="120" autocomplete="off"></div>
+    <div class="field"><label>Почта для связи *</label><input id="dmMail" type="email" maxlength="120" autocomplete="off"></div>
+    <div class="field"><label>Ссылка на трек или название и автор *</label><input id="dmTrack" maxlength="300" autocomplete="off" placeholder="например, ${esc(location.origin + location.pathname)}#/track/…"></div>
+    <div class="field"><label>Какое произведение защищено и как подтвердить права *</label><textarea id="dmDesc" rows="3" maxlength="1000"></textarea></div>
+    <label class="chk"><input type="checkbox" id="dmOk"><span>Добросовестно считаю, что использование не разрешено правообладателем, его представителем или законом. Сведения в заявлении достоверны, и я вправе действовать от имени правообладателя.</span></label>
+    <div class="field"><label>Электронная подпись (ФИО полностью) *</label><input id="dmSign" maxlength="120" autocomplete="off"></div>
+    <div class="err" id="dmErr"></div>
+    <div class="row-btns"><button class="btn ghost" id="dmNo" type="button">Отмена</button><button class="btn" id="dmGo" type="button">Отправить</button></div>`);
+  $('#dmNo').onclick = closeSheet;
+  $('#dmGo').onclick = async () => {
+    const g = id => $(id).value.trim(), err = m => { $('#dmErr').textContent = m; };
+    const name = g('#dmName'), mail = g('#dmMail'), track = g('#dmTrack'), desc = g('#dmDesc'), sign = g('#dmSign');
+    if (!name || !track || !desc || !sign) return err('Заполните все поля со звёздочкой');
+    if (!okMail(normMail(mail))) return err('Укажите корректную почту');
+    if (!$('#dmOk').checked) return err('Подтвердите заявление');
+    $('#dmGo').disabled = true;
+    const q = await SB.from('a1_reports').insert({ id: uid(), kind: 'dmca', track_id: (track.match(/#\/track\/([^/?\s]+)/) || [])[1] || null,
+      reporter: me ? me.id : null, reason: 'Заявление правообладателя', details: { name, mail, track, desc, sign, at: Date.now() } });
+    $('#dmGo').disabled = false;
+    if (q.error) return err('Не удалось отправить: ' + q.error.message);
+    closeSheet(); toast('Заявление отправлено. Мы рассмотрим его в ближайшее время');
+  };
+}
+function reportTrack(id){
+  const t = byId(id); if (!t) return;
+  const R = ['Нарушает авторские права', 'Неприемлемое содержание', 'Спам или дубликат', 'Другое'];
+  openSheet(`<h3>Пожаловаться на «${esc(t.title)}»</h3>
+    <div class="field"><label>Причина</label><select id="rpWhy">${R.map(x => `<option>${esc(x)}</option>`).join('')}</select></div>
+    <div class="field"><label>Подробности (необязательно)</label><textarea id="rpTxt" rows="3" maxlength="500"></textarea></div>
+    <p class="muted" style="font-size:12px;margin:0 0 10px">Если вы правообладатель, лучше воспользуйтесь формой «Правообладателям» в настройках профиля.</p>
+    <div class="row-btns"><button class="btn ghost" id="rpNo" type="button">Отмена</button><button class="btn" id="rpGo" type="button">Отправить</button></div>`);
+  $('#rpNo').onclick = closeSheet;
+  $('#rpGo').onclick = async () => {
+    $('#rpGo').disabled = true;
+    const q = await SB.from('a1_reports').insert({ id: uid(), kind: 'track', track_id: id, reporter: me.id, reason: $('#rpWhy').value,
+      details: { text: $('#rpTxt').value.trim().slice(0, 500), title: t.title, artist: t.artist, owner: ownerOf(t), by: me.login, at: Date.now() } });
+    if (q.error){ $('#rpGo').disabled = false; return toast('Не удалось отправить: ' + q.error.message); }
+    closeSheet(); toast('Спасибо, жалоба отправлена модераторам');
+  };
+}
+async function openReports(){
+  if (!isMod(me)) return;
+  const r = await SB.from('a1_reports').select('*').order('created', { ascending: false }).limit(100);
+  if (r.error) return toast('Не удалось загрузить жалобы. Выполните security.sql в Supabase');
+  const rows = r.data || [], dtt = x => dt(Date.parse(x) || 0);
+  openSheet(`<h3>Жалобы (${rows.filter(x => x.status === 'new').length} новых)</h3>` + (rows.length ? rows.map(x => {
+    const d = x.details || {}, t = x.track_id && byId(x.track_id);
+    return `<div class="setcard" data-rep="${esc(x.id)}" style="margin:8px 0;${x.status === 'done' ? 'opacity:.55' : ''}">
+      <b>${x.kind === 'dmca' ? 'Правообладатель' : 'Жалоба'}: ${esc(x.reason)}</b>
+      <div class="muted" style="font-size:12px;margin:4px 0">${dtt(x.created)} · ${esc(x.status === 'done' ? 'закрыта' : 'новая')}</div>
+      <div style="font-size:13px;line-height:1.45;word-break:break-word">Трек: ${esc(t ? t.title + ' — ' + t.artist : (d.title ? d.title + ' — ' + d.artist : (d.track || x.track_id || 'не указан')))}
+      ${d.text ? '<br>' + esc(d.text) : ''}${d.name ? `<br>От: ${esc(d.name)}, ${esc(d.mail)}<br>${esc(d.desc)}<br>Подпись: ${esc(d.sign)}` : (d.by ? '<br>От: @' + esc(d.by) : '')}</div>
+      <div class="actions" style="margin:8px 0 0">${t ? '<button class="btn ghost" data-ro="1">Открыть</button>' : ''}${t && isTeam(me) ? '<button class="btn danger" data-rd="1">Удалить трек</button>' : ''}${x.status === 'new' ? '<button class="btn" data-rc="1">Закрыть жалобу</button>' : ''}</div></div>`;
+  }).join('') : '<p class="muted">Жалоб нет</p>'));
+  $('#sheet').querySelectorAll('[data-rep]').forEach(box => {
+    const id = box.dataset.rep, x = rows.find(v => v.id === id), done = async () => { await SB.from('a1_reports').update({ status: 'done' }).eq('id', id); openReports(); };
+    const o = box.querySelector('[data-ro]'); if (o) o.onclick = () => { closeSheet(); play(x.track_id, [x.track_id]); openFull(); };
+    const c = box.querySelector('[data-rc]'); if (c) c.onclick = done;
+    const d = box.querySelector('[data-rd]'); if (d) d.onclick = async () => { await deleteTrack(x.track_id); if (!byId(x.track_id)) done(); };
+  });
+}
+async function migrateImages(){
+  if (!isTeam(me)) return;
+  if (!(await askConfirm('Перенести аватарки, баннеры и обложки из базы в Storage? Это может занять несколько минут — не закрывайте вкладку.', 'Начать'))) return;
+  const isD = v => typeof v === 'string' && v.startsWith('data:image/');
+  const up = async (d, owner, kind) => {
+    try { const blob = await (await fetch(d)).blob(), p = `${owner}/${kind}-${uid()}.jpg`;
+      const r = await SB.storage.from('images').upload(p, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '31536000' });
+      if (r.error) throw r.error; return SB.storage.from('images').getPublicUrl(p).data.publicUrl;
+    } catch (e) { return null; }
+  };
+  let n = 0, bad = 0;
+  for (const u of users){
+    for (const f of ['avatar', 'banner']) if (isD(u[f])){ const url = await up(u[f], u.id, f); if (url){ u[f] = url; n++; } else bad++; toast(`Перенос… ${n}`); }
+    for (const a of (u.albums || [])) if (isD(a.cover)){ const url = await up(a.cover, u.id, 'album'); if (url){ a.cover = url; n++; } else bad++; }
+  }
+  for (const t of tracks) if (isD(t.cover)){
+    const url = await up(t.cover, ownerOf(t), 'cover');
+    if (url){ t.cover = url; try { await dbPut(t, true); n++; } catch (e) { bad++; } } else bad++;
+    toast(`Перенос… ${n}`);
+  }
+  saveUsers(); render(); toast(`Готово: перенесено ${n}${bad ? ', не удалось ' + bad + ' (проверьте, что выполнен security.sql)' : ''}`);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-terms],[data-dmca]'); if (!a) return;
+  e.preventDefault(); if (a.matches('[data-terms]')) openTerms(); else openDmca();
+});
 $('#policyOv').addEventListener('click', e => { if (e.target.id === 'policyOv') $('#policyOv').classList.remove('open'); });
 document.addEventListener('click', e => { const a = e.target.closest('[data-policy]'); if (a){ e.preventDefault(); openPolicy(); } });
 
@@ -2276,41 +2438,16 @@ function renderAuth(tab = 'login'){
       <div class="field"><label>Повторите пароль</label><input id="rPw2" type="password" autocomplete="new-password"></div>${showpw}
       <div class="field"><label>Почта Gmail (необязательно)</label><input id="rMail" type="email" autocomplete="off"></div>
       <p class="muted" style="font-size:12px;line-height:1.4">Почта нужна только для восстановления пароля: на неё придёт одноразовый код. Она скрыта от всех — видны только последние 2 символа.</p>
-      <label class="chk"><input type="checkbox" id="rAgree"><span>Я принимаю <a href="#" data-policy>Политику конфиденциальности</a> и согласен(на) на обработку моих данных. <b>Обязательно для регистрации.</b></span></label>
+      <label class="chk"><input type="checkbox" id="rAgree"><span>Я принимаю <a href="#" data-terms>Условия использования</a> и <a href="#" data-policy>Политику конфиденциальности</a> и согласен(на) на обработку моих данных. <b>Обязательно для регистрации.</b></span></label>
       <div class="err" id="aErr"></div>
       <button class="btn" style="width:100%;justify-content:center" id="aGo">Создать аккаунт</button></form>`;
     $('#fAuth').onsubmit = e => { e.preventDefault(); busy($('#aGo'), doRegister); };
   }
   box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => renderAuth(b.dataset.t));
+  box.insertAdjacentHTML('beforeend', '<p class="muted" style="text-align:center;font-size:12px;margin-top:14px"><a href="#" data-terms>Условия</a> · <a href="#" data-policy>Конфиденциальность</a> · <a href="#" data-dmca>Правообладателям</a></p>');
   const sp = $('#showPw'); if (sp) sp.onchange = () => box.querySelectorAll('input[type=password],input[data-pw]').forEach(i => { i.type = sp.checked ? 'text' : 'password'; i.dataset.pw = 1; });
   const f = box.querySelector('input'); if (f && matchMedia('(min-width:821px)').matches) f.focus();
 }
-function doLogin(){
-  const login = $('#aLogin').value.trim(), pw = $('#aPw').value, key = login.toLowerCase();
-  if (!login || !pw) return showErr('Введите логин и пароль');
-  const left = lockLeft(key); if (left) return showErr(`Слишком много попыток. Подождите ${left} с.`);
-  const u = users.find(x => x.login.toLowerCase() === key);
-  if (!u || !checkPw(u, pw)){ failMark(key); return showErr('Неверный логин или пароль'); }
-  failClear(key);
-  if (u.blocked) return showErr(blockMsg(u));
-  enterApp(u, { fresh: true, pw, login: u.login });
-}
-function doRegister(){
-  const login = $('#rLogin').value.trim(), name = $('#rName').value.trim(), pw = $('#rPw').value, pw2 = $('#rPw2').value;
-  const mail = normMail($('#rMail').value), agree = $('#rAgree').checked;
-  if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(login)) return showErr('Логин: 3–24 символа — буквы, цифры, _ . -');
-  if (users.some(u => u.login.toLowerCase() === login.toLowerCase())) return showErr('Этот логин уже занят');
-  if (pw.length < 8) return showErr('Пароль должен быть не короче 8 символов');
-  if (pw !== pw2) return showErr('Пароли не совпадают');
-  if (mail && !okMail(mail)) return showErr('Некорректная почта');
-  if (!agree) return showErr('Чтобы создать аккаунт, необходимо принять Политику конфиденциальности');
-  const salt = rsalt();
-  const u = { id: 'u_' + uid(), login, name: name || login, avatar: '', role: 'user', main: false, salt, pw: kdf(pw, salt),
-    email: mail ? mkMail(mail, salt) : null,
-    likes: [], playlists: [], created: Date.now(), consent: { v: POLICY_V, at: Date.now() } };
-  users.push(u); saveUsers(); enterApp(u, { fresh: true, pw, login }); toast('Аккаунт создан. Добро пожаловать!');
-}
-
 /* ---------- восстановление пароля: код приходит на почту (логика ниже, в облачном слое) ---------- */
 let rec = null;
 const recHead = sub => `<div class="logo" style="justify-content:center;padding:0 0 6px"><i>♪</i>A1bekovMusic</div><p class="muted" style="text-align:center;margin-bottom:16px;font-size:14px">${sub}</p>`;
@@ -2329,7 +2466,7 @@ function profileHtml(){
     <p class="muted">Обычные аккаунты могут только слушать музыку. Чтобы загружать свои треки, отправьте заявку на роль «Исполнитель» — её рассмотрят администраторы.</p>
     <div class="field"><label>Сообщение администраторам (необязательно)</label><textarea id="reqMsg" maxlength="300" rows="3" placeholder="Какую музыку вы хотите загружать?"></textarea></div>
     <button class="btn" id="reqSend">${ic('up')} Отправить заявку</button>`;
-  const bn = me.banner ? `<div class="pbanner" id="profBanner" style="background-image:url(${me.banner})" title="Сменить баннер"></div>` : '';
+  const bn = me.banner ? `<div class="pbanner" id="profBanner" style="background-image:url(${safeUrl(me.banner)})" title="Сменить баннер"></div>` : '';
   return bn + `<div class="prof"><div class="avatar" id="profAvatar"></div>
     <div style="flex:1;min-width:220px"><small class="muted" style="font-weight:700;letter-spacing:1.5px;text-transform:uppercase;font-size:12px">Профиль</small>
     <h1 style="margin:6px 0 4px">${esc(me.name)}</h1><div class="muted">@${esc(me.login)}<span class="role ${me.role}">${ROLE[me.role]}</span></div></div></div>
@@ -2345,7 +2482,7 @@ function profileHtml(){
       <p class="muted" style="font-size:12px;line-height:1.5;margin:-4px 0 16px">📐 <b>Аватар:</b> квадратное фото от <b>512×512 px</b> (лучше 1000×1000). <b>Баннер:</b> <b>1200×400 px</b> (пропорции 3:1, лучше 1800×600). Фото меньшего размера будут выглядеть размытыми, а лишнее по краям обрежется.</p>
       <div class="setcard"><h3>Рамка аватарки</h3>
         <p class="muted" style="font-size:13px;margin:0">Выберите украшение для аватарки — его увидят все пользователи.</p>
-        <div class="frgrid">${[['none', 'Без рамки']].concat(FRAMES).map(f => `<button class="frbtn${(me.frame === f[0] || (f[0] === 'none' && !me.frame && !(nyCfg().on && nyCfg().hat))) ? ' on' : ''}" data-fr="${f[0]}"><div class="avatar${f[0] !== 'none' ? ' fr-' + f[0] : ''}" ${me.avatar ? `style="background-image:url(${me.avatar})"` : ''}>${me.avatar ? '' : esc((me.name || me.login).trim().charAt(0).toUpperCase())}</div><span>${f[1]}</span></button>`).join('')}</div></div>
+        <div class="frgrid">${[['none', 'Без рамки']].concat(FRAMES).map(f => `<button class="frbtn${(me.frame === f[0] || (f[0] === 'none' && !me.frame && !(nyCfg().on && nyCfg().hat))) ? ' on' : ''}" data-fr="${f[0]}"><div class="avatar${f[0] !== 'none' ? ' fr-' + f[0] : ''}" ${me.avatar ? `style="background-image:url(${safeUrl(me.avatar)})"` : ''}>${me.avatar ? '' : esc((me.name || me.login).trim().charAt(0).toUpperCase())}</div><span>${f[1]}</span></button>`).join('')}</div></div>
       <h2>Настройки аккаунта</h2>
       <div class="setcard"><h3>Почта для восстановления</h3>
         <div class="kv"><span>Почта</span>${cv(me.email, 'не указана')}</div>
@@ -2356,9 +2493,12 @@ function profileHtml(){
       ${supportCardHtml()}
       <div class="setcard"><h3>Роль «Исполнитель» и загрузка музыки</h3>${up}</div>
       <div class="setcard"><h3>Данные и конфиденциальность</h3>
-        <p class="muted">Аккаунты и музыка хранятся в этом браузере.</p>
+        <p class="muted">Аккаунты, плейлисты и музыка хранятся в облачной базе сервиса.</p>
         <div class="actions" style="margin:0">
         <button class="btn ghost" data-policy>Политика конфиденциальности</button>
+        <button class="btn ghost" data-terms>Условия использования</button>
+        <button class="btn ghost" data-dmca>Правообладателям</button>
+        ${isMod(me) ? '<button class="btn ghost" id="openReps">Жалобы</button>' : ''}${isTeam(me) ? '<button class="btn ghost" id="migImg">Перенести картинки в Storage</button>' : ''}
         <button class="btn ghost" id="logoutBtn">${ic('logout')} Выйти</button>
         ${canUpload() && own.length ? `<button class="btn danger" id="wipe">${ic('trash')} Удалить мои треки</button>` : ''}
         ${me.main ? '' : `<button class="btn danger" id="delAcc">${ic('trash')} Удалить аккаунт</button>`}</div></div>
@@ -2404,6 +2544,7 @@ function bindProfile(){
     saveReqs(); render(); toast('Заявка отправлена администраторам');
   });
   on('#reqCancel', () => { requests = requests.filter(r => !(r.userId === me.id && r.status === 'pending')); saveReqs(); render(); toast('Заявка отозвана'); });
+  on('#openReps', openReports); on('#migImg', migrateImages);
   on('#delAcc', () => {
     openSheet(`<h3>Удалить аккаунт</h3><p class="muted" style="font-size:14px;margin-bottom:8px">Аккаунт, плейлисты, любимые и контакты будут удалены безвозвратно.${canUpload() ? ' Загруженные вами треки тоже будут удалены.' : ''}</p>
       <div class="field"><label>Пароль для подтверждения</label><input id="dPw" type="password" autocomplete="current-password"></div><div class="err" id="sErr"></div>
@@ -2436,7 +2577,7 @@ function editContacts(){
     if (setM && !$('#cAgree').checked) return err('Примите Политику конфиденциальности');
     if (!(await checkPwCloud($('#cPw').value))) return err('Неверный пароль');
     const oldMk = me.email ? me.email.mask : '';
-    if (mRaw === '-') me.email = null; else if (setM) me.email = mkMail(normMail(mRaw), me.salt);
+    if (mRaw === '-') me.email = null; else if (setM) me.email = mkMail(normMail(mRaw));
     logEv(me.id, 'email', { old: oldMk, new: me.email ? me.email.mask : '' });
     if (setM) me.consent = { v: POLICY_V, at: Date.now() };
     saveContacts(mRaw); saveUsers(); closeSheet(); render(); toast('Почта сохранена');
@@ -2459,6 +2600,8 @@ function editLogin(){
     const nl = $('#lNew').value.trim();
     if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(nl)) return err('Логин: 3–24 символа — буквы, цифры, _ . -');
     if (nl === me.login) return err('Это ваш текущий логин');
+    if (mixedScript(nl)) return err('Нельзя смешивать русские и латинские буквы в одном логине');
+    { const cl = loginClash(nl, me.id); if (cl) return err('Этот логин слишком похож на @' + cl.login); }
     if (users.some(u => u.id !== me.id && (u.login || '').toLowerCase() === nl.toLowerCase())) return err('Этот логин уже занят');
     // срок проверяем по данным на сервере, а не по тому, что лежит в браузере
     const fr = await SB.from('a1_profiles').select('data').eq('id', me.id).maybeSingle();
@@ -2475,7 +2618,7 @@ function editLogin(){
     if (q.error || !(q.data && q.data.length)){
       if (mailChanges) await SB.auth.updateUser({ email: oldMail });
       const m = q.error ? q.error.message : '';
-      return err(/duplicate|unique/i.test(m) ? 'Этот логин уже занят' : /7 days/i.test(m) ? 'Менять логин можно только раз в 7 дней' : 'Не удалось сменить логин' + (m ? ': ' + m : ''));
+      return err(/login_key/i.test(m) ? 'Этот логин слишком похож на уже существующий' : /duplicate|unique/i.test(m) ? 'Этот логин уже занят' : /7 days/i.test(m) ? 'Менять логин можно только раз в 7 дней' : 'Не удалось сменить логин' + (m ? ': ' + m : ''));
     }
     me.login = nl; me.loginAt = Date.now(); saveUsers(); logEv(me.id, 'login', { old, new: nl });
     closeSheet(); render(); toast('Логин изменён: @' + nl);
@@ -2730,7 +2873,7 @@ function modHtml(){
   const done = submissions.filter(x => x.status === 'approved' || x.status === 'rejected').sort((a, b) => (b.decided || 0) - (a.decided || 0)).slice(0, 10);
   const card = x => { const u = users.find(v => v.id === x.userId) || { name: x.name, login: x.login }; const dow = x.dup && users.find(v => v.id === x.dup.owner);
     return `<div class="adm-row" style="grid-template-columns:auto minmax(0,1fr)">${avHtml(u)}<div style="min-width:0">
-      <div style="display:flex;gap:10px;align-items:center">${x.cover ? `<div class="cover" style="width:48px;height:48px;flex:none;background-image:url(${x.cover})"></div>` : ''}<div><b>${esc(x.title)}</b> <span class="muted">— ${esc(x.artist)}</span></div></div>
+      <div style="display:flex;gap:10px;align-items:center">${x.cover ? `<div class="cover" style="width:48px;height:48px;flex:none;background-image:url(${safeUrl(x.cover)})"></div>` : ''}<div><b>${esc(x.title)}</b> <span class="muted">— ${esc(x.artist)}</span></div></div>
       <div class="muted" style="font-size:12px;margin:2px 0 6px">Автор заявки: ${esc(x.name)} @${esc(x.login)} · ${dt(x.created)}${x.duration ? ' · ' + fmt(x.duration) : ''}</div>
       ${x.dup ? `<div class="tix" style="margin:6px 0"><b>⚠ Совпадение названия и автора</b><div style="font-size:13px;margin-top:4px">В библиотеке уже есть: «${esc(x.dup.title)}» — ${esc(x.dup.artist)}${dow ? ` (загрузил @${esc(dow.login)})` : ''}.<br>Пользователь @${esc(x.login)} хочет добавить: «${esc(x.title)}» — ${esc(x.artist)}.</div></div>` : ''}
       <audio controls preload="none" src="${esc(x.url)}" style="width:100%;margin:6px 0"></audio>
@@ -2787,7 +2930,7 @@ function siteHtml(){
 let admTab = 'over', admQ = '';
 const TKIND = { idea: 'Предложение об улучшении', question: 'Вопрос', other: 'Другое' };
 const TSTAT = { new: 'Новая', answered: 'Есть ответ', closed: 'Закрыта' };
-const avHtml = u => `<div class="avatar${u.role === 'team' ? ' r-team' : u.role === 'admin' ? ' r-admin' : ''}" ${u.avatar ? `style="background-image:url(${u.avatar})"` : ''}>${u.avatar ? '' : esc((u.name || u.login).trim().charAt(0).toUpperCase())}</div>`;
+const avHtml = u => `<div class="avatar${u.role === 'team' ? ' r-team' : u.role === 'admin' ? ' r-admin' : ''}" ${u.avatar ? `style="background-image:url(${safeUrl(u.avatar)})"` : ''}>${u.avatar ? '' : esc((u.name || u.login).trim().charAt(0).toUpperCase())}</div>`;
 const contMask = u => u.email ? esc(u.email.mask) : '—';
 function userRowHtml(u){
   const acts = [`<button class="abtn" data-prof="${u.id}">${ic('user')} Профиль</button>`];
@@ -3042,7 +3185,6 @@ async function saveSite(){
   }
   return true;
 }
-function ensureAdmin(){}
 function reloadStore(silent){
   if (!me) return; const u = users.find(x => x.id === me.id);
   if (!u){ logout(); return; } if (u.blocked){ logout(); showErr(blockMsg(u)); return; }
@@ -3065,6 +3207,7 @@ async function doRegister(){
   const login = $('#rLogin').value.trim(), name = $('#rName').value.trim(), pw = $('#rPw').value, pw2 = $('#rPw2').value;
   const mail = normMail($('#rMail').value), agree = $('#rAgree').checked;
   if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(login)) return showErr('Логин: 3–24 символа — буквы, цифры, _ . -');
+  if (mixedScript(login)) return showErr('Нельзя смешивать русские и латинские буквы в одном логине');
   if (pw.length < 8) return showErr('Пароль должен быть не короче 8 символов');
   if (pw !== pw2) return showErr('Пароли не совпадают');
   if (mail && !okMail(mail)) return showErr('Некорректная почта');
@@ -3075,7 +3218,7 @@ async function doRegister(){
   const row = { id: r.data.user.id, login, data: { name: name || login, avatar: '', likes: [], playlists: [],
     email: mail ? { mask: maskMail(mail) } : null, consent: { v: POLICY_V, at: Date.now() } } };
   const q = await SB.from('a1_profiles').insert(row);
-  if (q.error){ await SB.auth.signOut(); return showErr(/duplicate|unique/i.test(q.error.message) ? 'Этот логин уже занят' : 'Ошибка: ' + q.error.message); }
+  if (q.error){ await SB.auth.signOut(); return showErr(/login_key/i.test(q.error.message) ? 'Этот логин слишком похож на уже существующий' : /duplicate|unique/i.test(q.error.message) ? 'Этот логин уже занят' : 'Ошибка: ' + q.error.message); }
   if (mail) await SB.from('a1_contacts').upsert({ user_id: row.id, email: mail });
   await loadAll(); enterApp(users.find(x => x.id === r.data.user.id), { fresh: true, pw, login, persist: true }); toast('Аккаунт создан. Добро пожаловать!');
 }
@@ -3132,11 +3275,29 @@ function renderRec2(){
   };
   $('#cCode').focus();
 }
-setInterval(async () => {
-  if (!me || document.hidden || suT || flushing || $('#overlay').classList.contains('open') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+/* ---------- живые обновления (Supabase Realtime) вместо опроса каждые 15 секунд ---------- */
+async function refreshNow(){
   const sig = () => JSON.stringify([tracks.map(t => t.id + t.title + t.artist + t.cover.length), users.map(u => u.id + u.role + (u.blocked ? 1 : 0) + (u.albums || []).map(a => a.id + a.name + (a.cover || '').length + (a.ids || []).join(',')).join('|')), requests, tickets, submissions, site]);
   const a = sig(); if (await loadAll()){ reloadStore(sig() === a); finalizeSubs(); }
-}, 15000);
+}
+let rtT = 0, rtDirty = false, rtCh = null;
+const refreshBlocked = () => !me || document.hidden || suT || flushing || subBusy || $('#overlay').classList.contains('open') || /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+function scheduleRefresh(){ rtDirty = true; clearTimeout(rtT); rtT = setTimeout(tryRefresh, 800); }
+async function tryRefresh(){
+  if (!rtDirty) return;
+  if (refreshBlocked()){ rtT = setTimeout(tryRefresh, 3000); return; }
+  rtDirty = false; await refreshNow();
+}
+function startRealtime(){
+  if (!SB || rtCh) return;
+  rtCh = SB.channel('a1-live');
+  ['a1_tracks', 'a1_profiles', 'a1_docs', 'a1_albums', 'a1_subs'].forEach(tb => rtCh.on('postgres_changes', { event: '*', schema: 'public', table: tb }, scheduleRefresh));
+  rtCh.on('postgres_changes', { event: '*', schema: 'public', table: 'a1_site' }, () => checkSite());
+  rtCh.subscribe();
+}
+function stopRealtime(){ if (rtCh){ try { SB.removeChannel(rtCh); } catch (e) {} rtCh = null; } }
+setInterval(() => { if (me && !document.hidden){ rtDirty = true; tryRefresh(); } }, 60000);      // страховка, если соединение Realtime оборвалось
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me){ scheduleRefresh(); checkSite(); } });
 /* ---------- вибро-отклик на нажатие ---------- */
 (function(){
   document.addEventListener('touchstart', () => {}, { passive: true });      // чтобы :active работал в Safari на iPhone
@@ -3158,14 +3319,15 @@ setInterval(async () => {
     if (hasVib || !hit(e)) return; const n = Date.now(); if (n - last < 40) return; last = n; iosTick();
   }, { passive: true });
 })();
-setInterval(async () => {                 // закрытие сайта проверяется отдельно и чаще, даже если человек что-то вводит
+async function checkSite(){                 // закрытие сайта: по событию Realtime и раз в 45 секунд на всякий случай
   if (!me || document.hidden) return;
   const r = await SB.from('a1_site').select('data').eq('id', 'main').maybeSingle(); if (r.error) return;
   const ns = Object.assign(SITE0(), r.data ? r.data.data : {}); ns.allow = ns.allow || [];
   if (JSON.stringify(ns) === JSON.stringify(site)) return;
   const was = $('#lockScr').classList.contains('open'); site = ns;
   const now = siteGate(); if (was && !now) render();
-}, 8000);
+}
+setInterval(checkSite, 45000);
 /* ---------- перенос старых треков из этого браузера ---------- */
 function oldDb(){
   return new Promise(res => {
