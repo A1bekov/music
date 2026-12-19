@@ -2221,6 +2221,8 @@ function loadProbe(){
     audio.addEventListener('canplay', ok); audio.addEventListener('error', bad); to = setTimeout(bad, 10000);
   });
 }
+/* настройка минусовки: f1/f2 — границы «голосовой» полосы (Гц); low/mid/high — громкость низов, середины и верхов */
+const KARA = { f1: 150, f2: 7000, low: 1.3, mid: 1, high: .85 };
 async function buildEngine(){
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC){ AE.failed = true; return; }
@@ -2235,19 +2237,27 @@ async function buildEngine(){
     const c = AE.ctx = new AC(), src = c.createMediaElementSource(audio);
     AE.filters = EQ_F.map((f, i) => { const b = c.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === EQ_F.length - 1 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1; b.gain.value = 0; return b; });
     AE.comp = c.createDynamicsCompressor(); AE.makeup = c.createGain(); AE.an = c.createAnalyser(); AE.an.fftSize = 256; AE.an.smoothingTimeConstant = .8;
-    /* минусовка: голос стоит в центре стереокартинки, поэтому вычитаем правый канал из левого; бас и бочку (тоже в центре) возвращаем из низких частот */
+    /* минусовка: голос стоит в центре, поэтому в средних частотах (там живёт голос) оставляем только L−R.
+       А низы (бас, бочка) и верха (тарелки, хэт, щелчок малого) берём из оригинала целиком, стерео — иначе барабаны и бас пропадают, и музыка «затихает» */
     AE.entry = c.createGain(); AE.dry = c.createGain(); AE.wet = c.createGain(); AE.wet.gain.value = 0;
     const up = c.createGain(); up.channelCount = 2; up.channelCountMode = 'explicit'; up.channelInterpretation = 'speakers';
     const sp = c.createChannelSplitter(2), mid = c.createGain(), side = c.createGain(), inv = c.createGain(), mix = c.createGain(), lim = c.createDynamicsCompressor();
     const bq = (type, f) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = .7; return b; };
-    const lp = bq('lowpass', 120), lp2 = bq('lowpass', 120), hp = bq('highpass', 120), hp2 = bq('highpass', 120);      // по два каскада: круче срез, голос не просачивается вместе с басом
-    mid.gain.value = .5; side.gain.value = .5; inv.gain.value = -1; mix.gain.value = 1.35;
+    const lp = bq('lowpass', KARA.f1), lp2 = bq('lowpass', KARA.f1), hp = bq('highpass', KARA.f1), hp2 = bq('highpass', KARA.f1);      // по два каскада (Linkwitz–Riley): круче срез, полосы стыкуются без провалов
+    const lp3 = bq('lowpass', KARA.f2), lp4 = bq('lowpass', KARA.f2), hh = bq('highpass', KARA.f2), hh2 = bq('highpass', KARA.f2);
+    [lp, lp2, hp, hp2, lp3, lp4, hh, hh2].forEach(b => b.Q.value = Math.SQRT1_2);
+    const gLow = c.createGain(), gSide = c.createGain(), gHigh = c.createGain();
+    mid.gain.value = .5; side.gain.value = .5; inv.gain.value = -1; mix.gain.value = 1;
+    gLow.gain.value = KARA.low; gSide.gain.value = KARA.mid * 2; gHigh.gain.value = KARA.high;   // side уже умножен на .5, поэтому ×2
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .003; lim.release.value = .1;
     AE.anM = c.createAnalyser(); AE.anS = c.createAnalyser(); AE.anM.fftSize = AE.anS.fftSize = 2048;
     src.connect(AE.dry); AE.dry.connect(AE.entry);
     src.connect(up); up.connect(sp); sp.connect(mid, 0); sp.connect(mid, 1); sp.connect(side, 0); sp.connect(inv, 1); inv.connect(side);
     mid.connect(AE.anM); side.connect(AE.anS);
-    mid.connect(lp); lp.connect(lp2); lp2.connect(mix); side.connect(hp); hp.connect(hp2); hp2.connect(mix); mix.connect(lim); lim.connect(AE.wet); AE.wet.connect(AE.entry);
+    up.connect(lp); lp.connect(lp2); lp2.connect(gLow); gLow.connect(mix);                                         // низы (бас, бочка): оригинал, стерео
+    side.connect(hp); hp.connect(hp2); hp2.connect(lp3); lp3.connect(lp4); lp4.connect(gSide); gSide.connect(mix);  // середина (там голос): только боковой сигнал L−R, центр вычтен
+    up.connect(hh); hh.connect(hh2); hh2.connect(gHigh); gHigh.connect(mix);                                       // верха (тарелки, хэт, малый барабан): оригинал, стерео
+    mix.connect(lim); lim.connect(AE.wet); AE.wet.connect(AE.entry);
     let n = AE.entry; [...AE.filters, AE.comp, AE.makeup, AE.an].forEach(x => { n.connect(x); n = x; }); n.connect(c.destination);
     AE.ready = true;
   } catch (e) { AE.failed = true; }
