@@ -2209,7 +2209,7 @@ function fadePause(){
 /* --- звук: эквалайзер, выравнивание громкости, визуализатор (Web Audio) --- */
 const EQ_F = [60, 230, 910, 3600, 14000], EQ_N = ['60 Гц', '230 Гц', '910 Гц', '3,6 кГц', '14 кГц'];
 const EQ_PRE = { flat: ['Плоский', [0, 0, 0, 0, 0]], bass: ['Бас', [7, 4, 0, -1, -1]], vocal: ['Голос', [-2, 0, 3, 3, 1]], treble: ['Высокие', [-1, -1, 0, 4, 6]], rock: ['Рок', [4, 2, -2, 2, 4]] };
-const fx = Object.assign({ eq: false, preset: 'flat', bands: [0, 0, 0, 0, 0], norm: false, vis: false, kara: false }, lsGet('a1_fx', {}));
+const fx = Object.assign({ eq: false, preset: 'flat', bands: [0, 0, 0, 0, 0], norm: false, vis: false, kara: false, keepC: 0 }, lsGet('a1_fx', {}));
 fx.kara = false;      // минусовка после перезагрузки страницы всегда выключена
 const saveFx = () => lsSet('a1_fx', fx);
 const AE = { ctx: null, filters: [], comp: null, makeup: null, an: null, ready: false, failed: false, busy: false, entry: null, dry: null, wet: null, anM: null, anS: null, mono: false };
@@ -2222,7 +2222,7 @@ function loadProbe(){
   });
 }
 /* настройка минусовки: f1/f2 — границы «голосовой» полосы (Гц); low/mid/high — громкость низов, середины и верхов */
-const KARA = { f1: 150, f2: 7000, low: 1.3, mid: 1, high: .85, cut: -12, cutF: 1000, cutQ: .4 };   // cut: срез остатка голоса/эха в середине, дБ (-12 ≈ 5% от прежнего уровня; 0 — выключить)
+const KARA = { f1: 130, f2: 9000, low: 1.3, mid: 1, high: .8, cut: -24, cutF: 1000, cutQ: .4 };   // cut: срез остатка голоса/эха в середине, дБ (-24 — почти полностью; 0 — выключить)
 async function buildEngine(){
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC){ AE.failed = true; return; }
@@ -2246,10 +2246,12 @@ async function buildEngine(){
     const lp = bq('lowpass', KARA.f1), lp2 = bq('lowpass', KARA.f1), hp = bq('highpass', KARA.f1), hp2 = bq('highpass', KARA.f1);      // по два каскада (Linkwitz–Riley): круче срез, полосы стыкуются без провалов
     const lp3 = bq('lowpass', KARA.f2), lp4 = bq('lowpass', KARA.f2), hh = bq('highpass', KARA.f2), hh2 = bq('highpass', KARA.f2);
     [lp, lp2, hp, hp2, lp3, lp4, hh, hh2].forEach(b => b.Q.value = Math.SQRT1_2);
-    const gLow = c.createGain(), gSide = c.createGain(), gHigh = c.createGain();
+    const gLow = c.createGain(), gSide = c.createGain(), gHigh = c.createGain(), gKeep = AE.keep = c.createGain();
+    const cp = bq('highpass', KARA.f1), cp2 = bq('highpass', KARA.f1), cp3 = bq('lowpass', KARA.f2), cp4 = bq('lowpass', KARA.f2);   // отдельная цепочка для части центра
+    [cp, cp2, cp3, cp4].forEach(b => b.Q.value = Math.SQRT1_2);
     const vcut = c.createBiquadFilter(); vcut.type = 'peaking'; vcut.frequency.value = KARA.cutF; vcut.Q.value = KARA.cutQ; vcut.gain.value = KARA.cut;
     mid.gain.value = .5; side.gain.value = .5; inv.gain.value = -1; mix.gain.value = 1;
-    gLow.gain.value = KARA.low; gSide.gain.value = KARA.mid * 2; gHigh.gain.value = KARA.high;   // side уже умножен на .5, поэтому ×2
+    gLow.gain.value = KARA.low; gSide.gain.value = KARA.mid * 2; gHigh.gain.value = KARA.high; gKeep.gain.value = (fx.keepC ?? 0) / 100 * 2;   // mid уже умножен на .5, поэтому ×2   // side уже умножен на .5, поэтому ×2
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .003; lim.release.value = .1;
     AE.anM = c.createAnalyser(); AE.anS = c.createAnalyser(); AE.anM.fftSize = AE.anS.fftSize = 2048;
     src.connect(AE.dry); AE.dry.connect(AE.entry);
@@ -2257,6 +2259,7 @@ async function buildEngine(){
     mid.connect(AE.anM); side.connect(AE.anS);
     up.connect(lp); lp.connect(lp2); lp2.connect(gLow); gLow.connect(mix);                                         // низы (бас, бочка): оригинал, стерео
     side.connect(hp); hp.connect(hp2); hp2.connect(lp3); lp3.connect(lp4); lp4.connect(vcut); vcut.connect(gSide); gSide.connect(mix);  // середина (там голос): только боковой сигнал L−R, центр вычтен
+    mid.connect(cp); cp.connect(cp2); cp2.connect(cp3); cp3.connect(cp4); cp4.connect(gKeep); gKeep.connect(mix);   // часть центра обратно: мелодии, клавиши, соло (вместе с ними вернётся и немного голоса)
     up.connect(hh); hh.connect(hh2); hh2.connect(gHigh); gHigh.connect(mix);                                       // верха (тарелки, хэт, малый барабан): оригинал, стерео
     mix.connect(lim); lim.connect(AE.wet); AE.wet.connect(AE.entry);
     let n = AE.entry; [...AE.filters, AE.comp, AE.makeup, AE.an].forEach(x => { n.connect(x); n = x; }); n.connect(c.destination);
@@ -2341,6 +2344,8 @@ function openTune(){
     <div class="muted" style="font-size:12px;margin:-6px 0 6px;min-height:16px">${sleepEnd ? 'Остановится после этого трека' : sleepAt ? `Остановится примерно через ${left || 1} мин` : ''}</div>
     <div class="tunesec">Звук</div>
     <label class="tg"><span>Минусовка — убрать голос<br><small class="muted" style="font-weight:500">работает на стереозаписях; бэк-вокал и эхо могут остаться</small></span><input type="checkbox" id="fxKara" ${fx.kara ? 'checked' : ''}></label>
+    <div class="eqrow"><span style="width:auto;flex:none;margin-right:8px">Оставить мелодии</span><input type="range" min="0" max="100" step="5" value="${fx.keepC ?? 0}" id="fxKeep"><span id="fxKeepV" style="width:44px;text-align:right">${fx.keepC ?? 0}%</span></div>
+    <small class="muted" style="display:block;margin:-4px 0 8px">0% — центр убран полностью (мелодии и голос пропадают вместе), больше — мелодии слышнее, но и голос тоже</small>
     <label class="tg"><span>Эквалайзер</span><input type="checkbox" id="fxEq" ${fx.eq ? 'checked' : ''}></label>
     <div id="eqBox" ${fx.eq ? '' : 'hidden'}>${chips(Object.entries(EQ_PRE).map(([k, v]) => [k, v[0]]), fx.preset, 'data-pre')}
       ${EQ_F.map((f, i) => `<div class="eqrow"><span>${EQ_N[i]}</span><input type="range" min="-12" max="12" step="1" value="${fx.bands[i]}" data-band="${i}"><span id="eqv${i}" style="width:36px;text-align:right">${fx.bands[i] > 0 ? '+' : ''}${fx.bands[i]}</span></div>`).join('')}</div>
@@ -2360,6 +2365,7 @@ function openTune(){
   });
   const tg = (id, key) => { $(id).onchange = async e => { fx[key] = e.target.checked; saveFx(); await applyFx(); if (key === 'eq') $('#eqBox').hidden = !fx[key]; $(id).checked = !!fx[key]; }; };
   tg('#fxEq', 'eq'); tg('#fxNorm', 'norm'); tg('#fxVis', 'vis'); tg('#fxKara', 'kara');
+  $('#fxKeep').oninput = e => { fx.keepC = +e.target.value; $('#fxKeepV').textContent = fx.keepC + '%'; saveFx(); if (AE.keep) AE.keep.gain.setTargetAtTime(fx.keepC / 100 * 2, AE.ctx.currentTime, .02); };
   $('#tuneClose').onclick = closeSheet;
 }
 ['#bKara', '#lKara'].forEach(i => $(i).onclick = e => { e.stopPropagation(); toggleKara(); });
