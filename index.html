@@ -2966,6 +2966,7 @@ function profileHtml(){
         <p class="muted" style="font-size:12px;margin:8px 0 12px">Почта скрыта: видны только последние 2 символа.${me.consent ? ` Согласие с политикой: ${dt(me.consent.at)}.` : ''}</p>
         <button class="btn ghost" id="editContacts">${ic('edit')} Изменить почту</button></div>
       <div class="setcard"><h3>Пароль</h3><button class="btn ghost" id="editPw">${ic('edit')} Сменить пароль</button></div>
+      ${window.fcMotionCardHtml ? fcMotionCardHtml() : ''}
       ${themeCardHtml()}
       ${supportCardHtml()}
       <div class="setcard"><h3>Роль «Исполнитель» и загрузка музыки</h3>${up}</div>
@@ -2990,6 +2991,7 @@ function supportCardHtml(){
 }
 function bindProfile(){
   bindTheme();
+  if (window.fcMotionBind) fcMotionBind();
   { const b = $('#newTixP'); if (b) b.onclick = ticketSheet; }
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   renderAvatar($('#profAvatar'));
@@ -5708,11 +5710,15 @@ class Container {
   var card = full.querySelector('.fcard');
   if (!body || !card) return;
 
+  var KEY = 'a1_fcard_motion';
+  var DELAY = 3000;             /* через сколько мс после исчезновения текста панель идёт в центр */
   var MAX = 16;                 /* насколько далеко (px) панель следует за курсором */
-  var mx = 0, my = 0;           /* цель: положение курсора -1..1 */
-  var px = 0, py = 0;           /* сглаженный параллакс */
-  var cx = 0, cy = 0;           /* сглаженное смещение в центр */
-  var raf = 0;
+
+  var cfg = { center: true, follow: true };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){}
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch(e){} }
+
+  var mx = 0, my = 0, px = 0, py = 0, cx = 0, cy = 0, raf = 0, outroAt = 0;
 
   full.addEventListener('mousemove', function(e){
     mx = (e.clientX / window.innerWidth  - .5) * 2;
@@ -5720,22 +5726,25 @@ class Container {
   });
   full.addEventListener('mouseleave', function(){ mx = 0; my = 0; });
 
-  /* куда сдвигать панель, чтобы она оказалась в центре экрана */
   function centerTarget(){
-    if (!fly.classList.contains('outro')) return [0, 0];
-    if (card.offsetWidth > body.clientWidth * .8) return [0, 0];  /* мобильная раскладка — не двигаем */
-    var tx = body.clientWidth  / 2 - (card.offsetLeft + card.offsetWidth  / 2);
-    var ty = body.clientHeight / 2 - (card.offsetTop  + card.offsetHeight / 2);
-    return [tx, ty];
+    var out = fly.classList.contains('outro');
+    if (!out){ outroAt = 0; return [0, 0]; }
+    if (!outroAt) outroAt = Date.now();
+    if (!cfg.center || Date.now() - outroAt < DELAY) return [0, 0];
+    if (card.offsetWidth > body.clientWidth * .8) return [0, 0];  /* мобильная раскладка */
+    return [
+      body.clientWidth  / 2 - (card.offsetLeft + card.offsetWidth  / 2),
+      body.clientHeight / 2 - (card.offsetTop  + card.offsetHeight / 2)
+    ];
   }
 
   function frame(){
     if (!full.classList.contains('open')){ raf = 0; return; }
     var t = centerTarget();
     body.classList.toggle('centered', t[0] !== 0 || t[1] !== 0);
-    /* чем меньше коэффициент, тем плавнее и медленнее движение */
     cx += (t[0] - cx) * .045;  cy += (t[1] - cy) * .045;
-    px += (mx * MAX - px) * .08; py += (my * MAX - py) * .08;
+    var tx = cfg.follow ? mx * MAX : 0, ty = cfg.follow ? my * MAX : 0;
+    px += (tx - px) * .08; py += (ty - py) * .08;
     card.style.transform = 'translate3d(' + (cx + px).toFixed(2) + 'px,' + (cy + py).toFixed(2) + 'px,0)';
     raf = requestAnimationFrame(frame);
   }
@@ -5744,6 +5753,26 @@ class Container {
   new MutationObserver(function(){ if (full.classList.contains('open')) start(); })
     .observe(full, { attributes: true, attributeFilter: ['class'] });
   if (full.classList.contains('open')) start();
+
+  /* ---- переключатели в настройках ---- */
+  window.fcMotionCardHtml = function(){
+    var seg = function(id, on){ return '<div class="seg" id="' + id + '"><button data-v="0" class="' + (on ? '' : 'on') + '">Выкл</button><button data-v="1" class="' + (on ? 'on' : '') + '">Вкл</button></div>'; };
+    return '<div class="setcard"><h3>Панель в полноэкранном плеере</h3>' +
+      '<p class="muted" style="font-size:13px">Эффекты панели с обложкой и кнопками. Включайте и выключайте по отдельности.</p>' +
+      '<div class="field"><label>Уход в центр в конце песни (через 3 секунды после того, как текст исчезнет)</label>' + seg('fcCenterSeg', cfg.center) + '</div>' +
+      '<div class="field"><label>Лёгкое движение панели за курсором мыши</label>' + seg('fcFollowSeg', cfg.follow) + '</div></div>';
+  };
+  window.fcMotionBind = function(){
+    [['fcCenterSeg', 'center'], ['fcFollowSeg', 'follow']].forEach(function(p){
+      var box = document.getElementById(p[0]); if (!box) return;
+      box.querySelectorAll('button').forEach(function(b){
+        b.onclick = function(){
+          cfg[p[1]] = b.dataset.v === '1'; save();
+          box.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+        };
+      });
+    });
+  };
 })();
 </script>
 </body>
