@@ -2222,7 +2222,7 @@ function loadProbe(){
   });
 }
 /* настройка минусовки: f1/f2 — границы «голосовой» полосы (Гц); low/mid/high — громкость низов, середины и верхов */
-const KARA = { f1: 150, f2: 7000, low: 1.3, mid: 1, high: .85 };
+const KARA = { f1: 150, f2: 7000, low: 1.3, mid: 1, high: .85, cut: -12, cutF: 1000, cutQ: .4 };   // cut: срез остатка голоса/эха в середине, дБ (-12 ≈ 5% от прежнего уровня; 0 — выключить)
 async function buildEngine(){
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC){ AE.failed = true; return; }
@@ -2247,6 +2247,7 @@ async function buildEngine(){
     const lp3 = bq('lowpass', KARA.f2), lp4 = bq('lowpass', KARA.f2), hh = bq('highpass', KARA.f2), hh2 = bq('highpass', KARA.f2);
     [lp, lp2, hp, hp2, lp3, lp4, hh, hh2].forEach(b => b.Q.value = Math.SQRT1_2);
     const gLow = c.createGain(), gSide = c.createGain(), gHigh = c.createGain();
+    const vcut = c.createBiquadFilter(); vcut.type = 'peaking'; vcut.frequency.value = KARA.cutF; vcut.Q.value = KARA.cutQ; vcut.gain.value = KARA.cut;
     mid.gain.value = .5; side.gain.value = .5; inv.gain.value = -1; mix.gain.value = 1;
     gLow.gain.value = KARA.low; gSide.gain.value = KARA.mid * 2; gHigh.gain.value = KARA.high;   // side уже умножен на .5, поэтому ×2
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .003; lim.release.value = .1;
@@ -2255,7 +2256,7 @@ async function buildEngine(){
     src.connect(up); up.connect(sp); sp.connect(mid, 0); sp.connect(mid, 1); sp.connect(side, 0); sp.connect(inv, 1); inv.connect(side);
     mid.connect(AE.anM); side.connect(AE.anS);
     up.connect(lp); lp.connect(lp2); lp2.connect(gLow); gLow.connect(mix);                                         // низы (бас, бочка): оригинал, стерео
-    side.connect(hp); hp.connect(hp2); hp2.connect(lp3); lp3.connect(lp4); lp4.connect(gSide); gSide.connect(mix);  // середина (там голос): только боковой сигнал L−R, центр вычтен
+    side.connect(hp); hp.connect(hp2); hp2.connect(lp3); lp3.connect(lp4); lp4.connect(vcut); vcut.connect(gSide); gSide.connect(mix);  // середина (там голос): только боковой сигнал L−R, центр вычтен
     up.connect(hh); hh.connect(hh2); hh2.connect(gHigh); gHigh.connect(mix);                                       // верха (тарелки, хэт, малый барабан): оригинал, стерео
     mix.connect(lim); lim.connect(AE.wet); AE.wet.connect(AE.entry);
     let n = AE.entry; [...AE.filters, AE.comp, AE.makeup, AE.an].forEach(x => { n.connect(x); n = x; }); n.connect(c.destination);
