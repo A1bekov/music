@@ -965,6 +965,10 @@ html body .flyrics.pre .ln{opacity:0!important;transition:none!important;pointer
 @keyframes lnRise{from{opacity:0;transform:translateY(90px) scale(.95);filter:blur(8px)}}
 html body .flyrics.intro:not(.sync) .ln{transition:none!important;animation:lnRise 1.2s cubic-bezier(.2,.85,.2,1) var(--in,0ms) backwards}
 @media (prefers-reduced-motion:reduce){html body .flyrics.intro:not(.sync) .ln{animation-duration:.01s}}
+/* гостевой режим */
+#loginTop{display:none}
+body.is-guest #loginTop{display:inline-flex}
+body.is-guest #topAvatar,body.is-guest #topMore,body.is-guest .side-title,body.is-guest #sideList{display:none!important}
 </style>
 </head>
 <body>
@@ -1002,6 +1006,7 @@ html body .flyrics.intro:not(.sync) .ln{transition:none!important;animation:lnRi
   <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6 5.6 4.2l2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM5.6 19.8 4.2 18.4l2.1-2.1 1.4 1.4zM18.4 4.2l1.4 1.4-2.1 2.1-1.4-1.4z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></symbol>
 </defs></svg>
 
@@ -1025,6 +1030,7 @@ html body .flyrics.intro:not(.sync) .ln{transition:none!important;animation:lnRi
       <div class="sp"></div>
       <button class="icon-btn" id="modeBtn" title="Светлая или тёмная тема" aria-label="Сменить тему"><svg><use href="#i-moon"/></svg></button>
       <button class="btn" id="uploadTop"><svg><use href="#i-up"/></svg><span class="hide-m">Загрузить</span></button>
+      <button class="btn" id="loginTop"><svg><use href="#i-user"/></svg><span>Войти</span></button>
       <button class="avatar" id="topAvatar" title="Профиль"></button>
     </div>
     <div class="content" id="content"></div>
@@ -1046,7 +1052,7 @@ html body .flyrics.intro:not(.sync) .ln{transition:none!important;animation:lnRi
       </div>
       <div class="seek"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="tDur">0:00</span></div>
     </div>
-    <div class="vol"><button class="icon-btn" id="bQueue" title="Очередь (Q)" aria-label="Очередь"><svg><use href="#i-queue"/></svg></button><button class="icon-btn" id="bTune" title="Скорость, таймер сна, звук" aria-label="Настройки плеера"><svg><use href="#i-tune"/></svg></button><svg style="font-size:20px;color:var(--muted)"><use href="#i-vol"/></svg><input type="range" id="vol" min="0" max="100" value="80"></div>
+    <div class="vol"><button class="icon-btn" id="bKara" title="Минусовка: убрать голос (K)" aria-label="Минусовка"><svg><use href="#i-mic"/></svg></button><button class="icon-btn" id="bQueue" title="Очередь (Q)" aria-label="Очередь"><svg><use href="#i-queue"/></svg></button><button class="icon-btn" id="bTune" title="Скорость, таймер сна, звук" aria-label="Настройки плеера"><svg><use href="#i-tune"/></svg></button><svg style="font-size:20px;color:var(--muted)"><use href="#i-vol"/></svg><input type="range" id="vol" min="0" max="100" value="80"></div>
   </footer>
 </div>
 
@@ -1086,7 +1092,7 @@ html body .flyrics.intro:not(.sync) .ln{transition:none!important;animation:lnRi
       </div>
     </div>
     <div class="lcol">
-      <div class="ltools"><button class="chip" id="lHide" title="Слова появляются только в свой момент"><svg><use href="#i-list"/></svg><span>Скрывать слова</span></button><button class="chip" id="lText"><svg><use href="#i-list"/></svg><span>Текст</span></button><button class="chip" id="lSync"><svg><use href="#i-edit"/></svg><span>Разметка</span></button></div>
+      <div class="ltools"><button class="chip" id="lKara" title="Убрать голос исполнителя (K)"><svg><use href="#i-mic"/></svg><span>Минусовка</span></button><button class="chip" id="lHide" title="Слова появляются только в свой момент"><svg><use href="#i-list"/></svg><span>Скрывать слова</span></button><button class="chip" id="lText"><svg><use href="#i-list"/></svg><span>Текст</span></button><button class="chip" id="lSync"><svg><use href="#i-edit"/></svg><span>Разметка</span></button></div>
       <div class="flyrics" id="flyrics"></div>
       <div class="syncbar" id="syncbar" hidden>
         <p>Нажимайте «Отметить» в момент, когда звучит подсвеченное слово (Пробел или Enter) — отмечаются слова по одному. Под каждым словом — его время (например 1:02.34): впишите вручную или выберите слово и двигайте кнопками. Слово появляется ровно в свою секунду, без анимации.</p><div class="nudge" id="nudge"><button data-d="-.5">−0.5</button><button data-d="-.1">−0.1</button><button data-now="1" title="Текущий момент песни">⏱ сейчас</button><button data-d=".1">+0.1</button><button data-d=".5">+0.5</button></div>
@@ -1327,6 +1333,7 @@ function askMeta(file, i, n, def){
   });
 }
 async function addFiles(files){
+  if (isGuest()) return needAuth('Чтобы загружать музыку, войдите или зарегистрируйтесь');
   if (!canUpload()) return toast('Загрузка доступна только Исполнителям, администраторам, модераторам и Команде');
   const list = [...files].filter(f => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name));
   if (!list.length) return toast('Выберите аудиофайлы');
@@ -1378,8 +1385,9 @@ async function addFiles(files){
   if (parts.length) toast(parts.join('. '));
   render();
 }
-function chooseFiles(){ if (!canUpload()) return toast('Загрузка недоступна для вашего аккаунта'); const f = $('#fileAudio'); f.value = ''; f.onchange = () => addFiles(f.files); f.click(); }
+function chooseFiles(){ if (isGuest()) return needAuth('Чтобы загружать музыку, войдите или зарегистрируйтесь'); if (!canUpload()) return toast('Загрузка недоступна для вашего аккаунта'); const f = $('#fileAudio'); f.value = ''; f.onchange = () => addFiles(f.files); f.click(); }
 $('#uploadTop').onclick = chooseFiles;
+$('#loginTop').onclick = () => renderAuth('login');
 
 /* ---------- rendering ---------- */
 function setNav(){
@@ -1425,6 +1433,7 @@ function greeting(){ const h = new Date().getHours(); return h < 5 ? 'Добро
 
 function render(){
   if (!me) return;
+  if (me.guest && GUEST_VIEWS.includes(view)){ view = 'home'; viewArg = null; }
   if (consentGate() || siteGate()) return;
   if (view === 'admin' && !isPanel(me)) view = 'home';
   if (me.blocked){ logout(); return; }
@@ -1436,7 +1445,7 @@ function render(){
     curList = sorted.map(t => t.id);
     html = `<h1 style="padding-top:14px">${greeting()}, ${esc(profile.name)}</h1>
       ${tracks.length ? '' : `<p class="muted" style="margin-top:6px">${canUpload() ? 'Загрузите свои первые треки' : 'В библиотеке пока нет музыки'}</p>`}`;
-    html += maintNote() + mySubsHtml() + s3Setup();
+    html += maintNote() + guestBanner() + mySubsHtml() + s3Setup();
     if (!tracks.length) html += dropZone();
     else {
       const liked = tracks.filter(t => isLiked(t));
@@ -1662,7 +1671,15 @@ function bindRows(root){
 
 /* ---------- navigation ---------- */
 let navPrev = { v: 'home', a: null };
-function go(v, arg = null){ if (v !== view || arg !== viewArg) navPrev = { v: view, a: viewArg }; view = v; viewArg = arg; $('#main').scrollTop = 0; pushRoute(); render(); }
+/* ---------- гостевой режим: слушать можно без входа; профиль, загрузка, любимые и плейлисты — после регистрации ---------- */
+const GUEST_VIEWS = ['profile', 'playlists', 'liked', 'pl', 'admin'];
+const GUEST_MSG = { profile: 'Профиль и настройки доступны после входа или регистрации', playlists: 'Плейлисты доступны после входа или регистрации', pl: 'Плейлисты доступны после входа или регистрации', liked: '«Любимые» доступны после входа или регистрации', admin: 'Войдите в аккаунт' };
+const isGuest = () => !!me && !!me.guest;
+const mkGuest = () => ({ id: 'guest', guest: true, login: '', name: 'Гость', avatar: '', role: 'user', likes: [], playlists: [], albums: [], created: Date.now() });
+function needAuth(msg, tab){ toast(msg || 'Войдите или зарегистрируйтесь, чтобы пользоваться этой функцией'); setTimeout(() => renderAuth(tab || 'reg'), 350); }
+const guestBanner = () => isGuest() ? `<div class="setcard"><b>Вы слушаете как гость</b><p class="muted" style="margin:4px 0 10px;font-size:13px">Музыку можно слушать без входа. Чтобы сохранять любимые треки, создавать плейлисты, менять аватар и загружать музыку, войдите или зарегистрируйтесь.</p><div class="actions" style="margin:0"><button class="btn" id="gLogin">Войти</button><button class="btn ghost" id="gReg">Регистрация</button></div></div>` : '';
+document.addEventListener('click', e => { if (e.target.closest('#gLogin')) renderAuth('login'); else if (e.target.closest('#gReg')) renderAuth('reg'); });
+function go(v, arg = null){ if (isGuest() && GUEST_VIEWS.includes(v)) return needAuth(GUEST_MSG[v]); if (v !== view || arg !== viewArg) navPrev = { v: view, a: viewArg }; view = v; viewArg = arg; $('#main').scrollTop = 0; pushRoute(); render(); }
 /* ---------- адреса страниц: #/user/…, #/playlist/…, #/track/…; кнопка «Назад» работает внутри сайта ---------- */
 let routeReady = false, popping = false, fullPushed = false;
 function pathFor(v, a){ return v === 'home' ? '/' : v === 'pl' ? '/pl/' + a : v === 'album' ? '/playlist/' + a : v === 'user' ? '/user/' + a : '/' + v; }
@@ -1882,10 +1899,12 @@ $('#addPlSide').onclick = () => createPlaylist();
 /* ---------- likes / menus / playlists ---------- */
 async function toggleLike(id){
   const t = byId(id); if (!t || !me) return;
+  if (me.guest) return needAuth('Чтобы добавлять треки в «Любимые», войдите или зарегистрируйтесь');
   const i = me.likes.indexOf(id); if (i >= 0) me.likes.splice(i, 1); else me.likes.push(id);
   saveUsers(); render();
 }
 async function createPlaylist(thenAdd){
+  if (isGuest()) return needAuth('Плейлисты доступны после входа или регистрации');
   const n = await askText('Название нового плейлиста', '', 'Создать'); if (!n || !n.trim()) return;
   const p = { id: uid(), name: n.trim(), ids: thenAdd ? [thenAdd] : [] };
   playlists.push(p); savePl(); render(); toast('Плейлист создан'); return p;
@@ -1913,6 +1932,7 @@ function trackMenu(id){
   menu(t.title, items);
 }
 function addToPlaylistMenu(id){
+  if (isGuest()) return needAuth('Плейлисты доступны после входа или регистрации');
   const items = playlists.map(p => ({ label: p.name, icon: 'lib', fn: () => {
     if (p.ids.includes(id)) return toast('Уже в плейлисте');
     p.ids.push(id); savePl(); render(); toast('Добавлено в «' + p.name + '»');
@@ -2079,6 +2099,7 @@ document.addEventListener('keydown', e => {
   if (k === 'KeyM'){ audio.muted = !audio.muted; toast(audio.muted ? 'Звук выключен' : 'Звук включён'); }
   else if (k === 'KeyL') toggleLike(cur);
   else if (k === 'KeyQ') openQueue();
+  else if (k === 'KeyK') toggleKara();
   else if (k === 'KeyS'){ shuffle = !shuffle; updateUI(); toast(shuffle ? 'Перемешивание включено' : 'Перемешивание выключено'); }
   else if (k === 'KeyR'){ repeat = (repeat + 1) % 3; updateUI(); toast(['Повтор выключен', 'Повтор всех треков', 'Повтор одного трека'][repeat]); }
 });
@@ -2188,10 +2209,11 @@ function fadePause(){
 /* --- звук: эквалайзер, выравнивание громкости, визуализатор (Web Audio) --- */
 const EQ_F = [60, 230, 910, 3600, 14000], EQ_N = ['60 Гц', '230 Гц', '910 Гц', '3,6 кГц', '14 кГц'];
 const EQ_PRE = { flat: ['Плоский', [0, 0, 0, 0, 0]], bass: ['Бас', [7, 4, 0, -1, -1]], vocal: ['Голос', [-2, 0, 3, 3, 1]], treble: ['Высокие', [-1, -1, 0, 4, 6]], rock: ['Рок', [4, 2, -2, 2, 4]] };
-const fx = Object.assign({ eq: false, preset: 'flat', bands: [0, 0, 0, 0, 0], norm: false, vis: false }, lsGet('a1_fx', {}));
+const fx = Object.assign({ eq: false, preset: 'flat', bands: [0, 0, 0, 0, 0], norm: false, vis: false, kara: false }, lsGet('a1_fx', {}));
+fx.kara = false;      // минусовка после перезагрузки страницы всегда выключена
 const saveFx = () => lsSet('a1_fx', fx);
-const AE = { ctx: null, filters: [], comp: null, makeup: null, an: null, ready: false, failed: false, busy: false };
-const needEngine = () => fx.eq || fx.norm || fx.vis;
+const AE = { ctx: null, filters: [], comp: null, makeup: null, an: null, ready: false, failed: false, busy: false, entry: null, dry: null, wet: null, anM: null, anS: null, mono: false };
+const needEngine = () => fx.eq || fx.norm || fx.vis || fx.kara;
 function loadProbe(){
   return new Promise(res => {
     let to; const done = v => { audio.removeEventListener('canplay', ok); audio.removeEventListener('error', bad); clearTimeout(to); res(v); };
@@ -2213,15 +2235,28 @@ async function buildEngine(){
     const c = AE.ctx = new AC(), src = c.createMediaElementSource(audio);
     AE.filters = EQ_F.map((f, i) => { const b = c.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === EQ_F.length - 1 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1; b.gain.value = 0; return b; });
     AE.comp = c.createDynamicsCompressor(); AE.makeup = c.createGain(); AE.an = c.createAnalyser(); AE.an.fftSize = 256; AE.an.smoothingTimeConstant = .8;
-    let n = src; [...AE.filters, AE.comp, AE.makeup, AE.an].forEach(x => { n.connect(x); n = x; }); n.connect(c.destination);
+    /* минусовка: голос стоит в центре стереокартинки, поэтому вычитаем правый канал из левого; бас и бочку (тоже в центре) возвращаем из низких частот */
+    AE.entry = c.createGain(); AE.dry = c.createGain(); AE.wet = c.createGain(); AE.wet.gain.value = 0;
+    const up = c.createGain(); up.channelCount = 2; up.channelCountMode = 'explicit'; up.channelInterpretation = 'speakers';
+    const sp = c.createChannelSplitter(2), mid = c.createGain(), side = c.createGain(), inv = c.createGain(), mix = c.createGain(), lim = c.createDynamicsCompressor();
+    const bq = (type, f) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = .7; return b; };
+    const lp = bq('lowpass', 120), lp2 = bq('lowpass', 120), hp = bq('highpass', 120), hp2 = bq('highpass', 120);      // по два каскада: круче срез, голос не просачивается вместе с басом
+    mid.gain.value = .5; side.gain.value = .5; inv.gain.value = -1; mix.gain.value = 1.35;
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .003; lim.release.value = .1;
+    AE.anM = c.createAnalyser(); AE.anS = c.createAnalyser(); AE.anM.fftSize = AE.anS.fftSize = 2048;
+    src.connect(AE.dry); AE.dry.connect(AE.entry);
+    src.connect(up); up.connect(sp); sp.connect(mid, 0); sp.connect(mid, 1); sp.connect(side, 0); sp.connect(inv, 1); inv.connect(side);
+    mid.connect(AE.anM); side.connect(AE.anS);
+    mid.connect(lp); lp.connect(lp2); lp2.connect(mix); side.connect(hp); hp.connect(hp2); hp2.connect(mix); mix.connect(lim); lim.connect(AE.wet); AE.wet.connect(AE.entry);
+    let n = AE.entry; [...AE.filters, AE.comp, AE.makeup, AE.an].forEach(x => { n.connect(x); n = x; }); n.connect(c.destination);
     AE.ready = true;
   } catch (e) { AE.failed = true; }
 }
 async function applyFx(){
   if (needEngine() && !AE.ready && !AE.failed && !AE.busy){ AE.busy = true; toast('Включаем обработку звука…'); try { await buildEngine(); } finally { AE.busy = false; } }
   if (!AE.ready){
-    if (needEngine() && AE.failed){ fx.eq = fx.norm = fx.vis = false; saveFx(); toast('Обработка звука недоступна: хранилище не разрешило доступ к аудио (CORS)'); }
-    $('#fVis').hidden = true; return;
+    if (needEngine() && AE.failed){ fx.eq = fx.norm = fx.vis = fx.kara = false; saveFx(); toast('Обработка звука и минусовка недоступны: хранилище не разрешило доступ к аудио (CORS)'); }
+    $('#fVis').hidden = true; karaUI(); return;
   }
   AE.filters.forEach((f, i) => { f.gain.value = fx.eq ? fx.bands[i] : 0; });
   const c = AE.comp;
@@ -2229,7 +2264,40 @@ async function applyFx(){
   else { c.threshold.value = 0; c.knee.value = 0; c.ratio.value = 1; AE.makeup.gain.value = 1; }
   if (AE.ctx.state === 'suspended') AE.ctx.resume().catch(() => {});
   $('#fVis').hidden = !fx.vis; if (fx.vis) visStart();
+  AE.mono = false; setKara(); fx.kara ? karaWatch() : clearInterval(karaT); karaUI();
 }
+/* --- минусовка --- */
+let karaT = 0;
+function setKara(){
+  if (!AE.dry) return;
+  const on = fx.kara && !AE.mono, t = AE.ctx.currentTime;
+  AE.dry.gain.setTargetAtTime(on ? 0 : 1, t, .03); AE.wet.gain.setTargetAtTime(on ? 1 : 0, t, .03);
+}
+function karaUI(){ ['#lKara', '#bKara'].forEach(i => { const e = $(i); if (e) e.classList.toggle('on', !!fx.kara && !AE.mono); }); const c = $('#fxKara'); if (c) c.checked = !!fx.kara; }
+/* если запись моно (левый и правый канал одинаковы), голос вычесть нельзя — тогда играем оригинал и говорим об этом */
+function karaWatch(){
+  clearInterval(karaT); if (!AE.ready || !fx.kara) return;
+  let n = 0, sM = 0, sS = 0; const bm = new Float32Array(AE.anM.fftSize), bs = new Float32Array(AE.anS.fftSize);
+  karaT = setInterval(() => {
+    if (!fx.kara || !AE.ready){ clearInterval(karaT); return; }
+    if (audio.paused) return;
+    AE.anM.getFloatTimeDomainData(bm); AE.anS.getFloatTimeDomainData(bs);
+    for (let i = 0; i < bm.length; i++){ sM += bm[i] * bm[i]; sS += bs[i] * bs[i]; }
+    if (++n >= 5){
+      clearInterval(karaT);
+      const m = Math.sqrt(sM / (n * bm.length)), sd = Math.sqrt(sS / (n * bs.length));
+      if (m > .003 && sd < m * .05){ AE.mono = true; setKara(); karaUI(); toast('Этот трек записан в моно — голос убрать не получится, играет оригинал'); }
+    }
+  }, 700);
+}
+async function toggleKara(){
+  if (!cur) return toast('Сначала включите трек');
+  fx.kara = !fx.kara; saveFx(); await applyFx(); karaUI();
+  if (fx.kara && AE.ready) toast('Минусовка включена: голос убран');
+  else if (!fx.kara) toast('Минусовка выключена');
+}
+audio.addEventListener('loadstart', () => { if (AE.dry){ AE.mono = false; setKara(); karaUI(); } });
+audio.addEventListener('loadedmetadata', () => { if (AE.ready && fx.kara) karaWatch(); });
 let visRaf = 0, visBuf = null;
 function visStart(){ if (!visRaf && fx.vis && AE.ready) visRaf = requestAnimationFrame(visFrame); }
 function visFrame(){
@@ -2261,13 +2329,14 @@ function openTune(){
     <div class="tunesec">Таймер сна</div>${chips([[0, 'Выкл'], [15, '15 мин'], [30, '30 мин'], [45, '45 мин'], [60, '60 мин'], ['end', 'До конца трека']], sleepEnd ? 'end' : sleepAt ? -1 : 0, 'data-sleep')}
     <div class="muted" style="font-size:12px;margin:-6px 0 6px;min-height:16px">${sleepEnd ? 'Остановится после этого трека' : sleepAt ? `Остановится примерно через ${left || 1} мин` : ''}</div>
     <div class="tunesec">Звук</div>
+    <label class="tg"><span>Минусовка — убрать голос<br><small class="muted" style="font-weight:500">работает на стереозаписях; бэк-вокал и эхо могут остаться</small></span><input type="checkbox" id="fxKara" ${fx.kara ? 'checked' : ''}></label>
     <label class="tg"><span>Эквалайзер</span><input type="checkbox" id="fxEq" ${fx.eq ? 'checked' : ''}></label>
     <div id="eqBox" ${fx.eq ? '' : 'hidden'}>${chips(Object.entries(EQ_PRE).map(([k, v]) => [k, v[0]]), fx.preset, 'data-pre')}
       ${EQ_F.map((f, i) => `<div class="eqrow"><span>${EQ_N[i]}</span><input type="range" min="-12" max="12" step="1" value="${fx.bands[i]}" data-band="${i}"><span id="eqv${i}" style="width:36px;text-align:right">${fx.bands[i] > 0 ? '+' : ''}${fx.bands[i]}</span></div>`).join('')}</div>
     <label class="tg"><span>Выравнивание громкости<br><small class="muted" style="font-weight:500">тихие места громче, резкие пики мягче</small></span><input type="checkbox" id="fxNorm" ${fx.norm ? 'checked' : ''}></label>
     <label class="tg"><span>Визуализатор<br><small class="muted" style="font-weight:500">в полноэкранном плеере</small></span><input type="checkbox" id="fxVis" ${fx.vis ? 'checked' : ''}></label>
     <div class="tunesec">Горячие клавиши</div>
-    <div class="hk"><kbd>Пробел</kbd> пауза · <kbd>←</kbd> <kbd>→</kbd> ±5 секунд · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> предыдущий / следующий<br><kbd>↑</kbd> <kbd>↓</kbd> громкость (в полноэкранном плеере или с <kbd>Alt</kbd>) · <kbd>M</kbd> без звука · <kbd>L</kbd> лайк<br><kbd>Q</kbd> очередь · <kbd>S</kbd> перемешать · <kbd>R</kbd> повтор</div>
+    <div class="hk"><kbd>Пробел</kbd> пауза · <kbd>←</kbd> <kbd>→</kbd> ±5 секунд · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> предыдущий / следующий<br><kbd>↑</kbd> <kbd>↓</kbd> громкость (в полноэкранном плеере или с <kbd>Alt</kbd>) · <kbd>M</kbd> без звука · <kbd>L</kbd> лайк<br><kbd>Q</kbd> очередь · <kbd>S</kbd> перемешать · <kbd>R</kbd> повтор · <kbd>K</kbd> минусовка</div>
     <div class="row-btns"><button class="btn" id="tuneClose" type="button">Готово</button></div>`);
   const box = $('#sheet');
   box.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { rateV = +b.dataset.rate; lsSet('a1_rate', rateV); applyRate(); openTune(); });
@@ -2279,9 +2348,10 @@ function openTune(){
     box.querySelectorAll('[data-pre]').forEach(b => b.classList.remove('on'));
   });
   const tg = (id, key) => { $(id).onchange = async e => { fx[key] = e.target.checked; saveFx(); await applyFx(); if (key === 'eq') $('#eqBox').hidden = !fx[key]; $(id).checked = !!fx[key]; }; };
-  tg('#fxEq', 'eq'); tg('#fxNorm', 'norm'); tg('#fxVis', 'vis');
+  tg('#fxEq', 'eq'); tg('#fxNorm', 'norm'); tg('#fxVis', 'vis'); tg('#fxKara', 'kara');
   $('#tuneClose').onclick = closeSheet;
 }
+['#bKara', '#lKara'].forEach(i => $(i).onclick = e => { e.stopPropagation(); toggleKara(); });
 ['#bQueue', '#fQueue'].forEach(i => $(i).onclick = e => { e.stopPropagation(); openQueue(); });
 ['#bTune', '#fTune'].forEach(i => $(i).onclick = e => { e.stopPropagation(); openTune(); });
 if (needEngine()) document.addEventListener('pointerdown', function once(){ document.removeEventListener('pointerdown', once); applyFx(); }, { once: true });   // сохранённые настройки звука включаются при первом касании
@@ -2593,6 +2663,8 @@ const openTix = () => tickets.filter(t => t.status === 'new').length;
 function applyRole(){
   const st = isPanel(me), n = (isStaff(me) ? pendingCount() : 0) + (isTeam(me) ? openTix() : 0) + (isMod(me) ? pendingSubsCount() : 0);
   $('#uploadTop').hidden = !canUpload();
+  { const g = isGuest(); document.body.classList.toggle('is-guest', g);
+    const ls = $('#logoutSide'); if (ls) for (const x of ls.childNodes) if (x.nodeType === 3 && x.textContent.trim()) x.textContent = g ? 'Войти' : 'Выйти'; }
   $('#navAdmin').hidden = $('#bnAdmin').hidden = !st;
   $('#navAdmin').classList.add('adm'); $('#bnAdmin').classList.add('adm');
   document.body.classList.toggle('role-team', isTeam(me));
@@ -2657,6 +2729,13 @@ function askRemember(u, pw, login){
 }
 
 /* ---------- вход / выход ---------- */
+function enterGuest(){
+  me = mkGuest(); profile = me; playlists = me.playlists;
+  setSession(null); applyTheme(null);
+  $('#auth').classList.remove('open');
+  view = 'home'; viewArg = null; $('#main').scrollTop = 0; render();
+  routeReady = true; if (!applyRoute()) syncHash(); startRealtime(); restoreLast(); s3Boot();
+}
 function enterApp(u, opts){
   setTimeout(() => { if (me && useAT && (me.albums || []).some(a => !snapA[a.id])) saveUsers(); }, 800);
   opts = opts || {}; setTimeout(offerImport, 1500);
@@ -2682,7 +2761,7 @@ function logout(){
   setSession(null); me = null; profile = { name: '', avatar: '' }; playlists = [];
   document.body.classList.remove('adm-mode', 'role-team', 'role-admin'); applyTheme(null); $('#lockScr').classList.remove('open'); $('#consentScr').classList.remove('open');
   try { navigator.credentials && navigator.credentials.preventSilentAccess && navigator.credentials.preventSilentAccess(); } catch (e) {}
-  renderAuth('login');
+  enterGuest(); setTimeout(() => { try { refreshNow(); } catch (e) {} }, 900);      // убрать из списка то, что видно только владельцу
 }
 
 
@@ -2723,6 +2802,7 @@ function openTerms(){
 }
 function reportTrack(id){
   const t = byId(id); if (!t) return;
+  if (isGuest()) return needAuth('Чтобы пожаловаться на трек, войдите или зарегистрируйтесь');
   const R = ['Неприемлемое содержание', 'Спам или дубликат', 'Другое'];
   openSheet(`<h3>Пожаловаться на «${esc(t.title)}»</h3>
     <div class="field"><label>Причина</label><select id="rpWhy">${R.map(x => `<option>${esc(x)}</option>`).join('')}</select></div>
@@ -2794,7 +2874,7 @@ function renderAuth(tab = 'login'){
   $('#auth').classList.add('open');
   const box = $('#authBox');
   const head = `<div class="logo" style="justify-content:center;padding:0 0 6px"><i>♪</i>A1bekovMusic</div>
-    <p class="muted" style="text-align:center;margin-bottom:16px;font-size:14px">Войдите в аккаунт, чтобы слушать музыку</p>`;
+    <p class="muted" style="text-align:center;margin-bottom:16px;font-size:14px">Музыку можно слушать без входа. Войдите или зарегистрируйтесь, чтобы загружать треки, сохранять любимое и менять профиль</p>`;
   const tabs = `<div class="tabs2"><button data-t="login" class="${tab === 'login' ? 'on' : ''}">Вход</button><button data-t="reg" class="${tab === 'reg' ? 'on' : ''}">Регистрация</button></div>`;
   const showpw = `<label class="chk" style="margin:4px 0"><input type="checkbox" id="showPw"><span>Показать пароль</span></label>`;
   if (tab === 'rec'){ rec = null; return renderRec1(); }
@@ -3168,7 +3248,7 @@ function unblockUser(u){ if (!canBlock(u)) return; logEv(u.id, 'unblock'); delet
 
 /* ---------- модерация треков ---------- */
 async function finalizeSubs(){            // автор докладывает в базу уже одобренный трек, если модератор не смог сам
-  if (!me) return; let ch = false;
+  if (!me || me.guest) return; let ch = false;
   for (const x of submissions){
     if (x.userId !== me.id || x.status !== 'approved' || x.published) continue;
     if (tracks.some(t => t.id === x.id)){ x.published = true; ch = true; continue; }
@@ -3214,7 +3294,7 @@ async function dropSub(id){               // автор отзывает зая�
 const busyWrap = fn => async (...a) => { subBusy++; try { return await fn(...a); } finally { subBusy--; } };
 approveSub = busyWrap(approveSub); dropSub = busyWrap(dropSub); finalizeSubs = busyWrap(finalizeSubs); addFiles = busyWrap(addFiles);
 function notifySubs(){                    // уведомление автору о решении модератора
-  if (!me) return false;
+  if (!me || me.guest) return false;
   const ms = submissions.filter(x => x.userId === me.id && (x.status === 'approved' || x.status === 'rejected') && !x.seen);
   if (!ms.length) return false;
   const r = ms[ms.length - 1];
@@ -3223,7 +3303,7 @@ function notifySubs(){                    // уведомление автору
   ms.forEach(x => x.seen = true); saveSubs(); return true;
 }
 async function pollSubs(){
-  if (!me || document.hidden || subBusy || subErr) return;
+  if (!me || me.guest || document.hidden || subBusy || subErr) return;
   const r = await (isMod(me) ? SB.from('a1_subs').select('*') : SB.from('a1_subs').select('*').eq('user_id', me.id));
   if (r.error || subBusy) return;
   const rows = (r.data || []).map(x => x.data);
@@ -3262,7 +3342,7 @@ function modHtml(){
 }
 
 /* ---------- закрытие сайта на время обновления (только Команда) ---------- */
-const needsConsent = u => !!u && (!u.consent || (u.consent.v || 0) < POLICY_V);
+const needsConsent = u => !!u && !u.guest && (!u.consent || (u.consent.v || 0) < POLICY_V);
 function consentGate(){
   const el = $('#consentScr'), lock = needsConsent(me);
   const was = el.classList.contains('open');
@@ -3283,10 +3363,11 @@ $('#cgOut').onclick = () => logout();
 function siteGate(){
   const el = $('#lockScr'), locked = !!me && site.on && !isTeam(me) && !(site.allow || []).includes(me.id);
   el.classList.toggle('open', locked);
+  $('#lockOut').textContent = me && me.guest ? 'Войти в аккаунт' : 'Выйти из аккаунта';
   if (locked){ try { stop(); } catch (e) {} $('#full').classList.remove('open'); closeSheet(); $('#lockMsg').textContent = site.msg || 'Идёт обновление сайта. Загляните чуть позже.'; }
   return locked;
 }
-$('#lockOut').onclick = () => logout();
+$('#lockOut').onclick = () => isGuest() ? renderAuth('login') : logout();
 const maintNote = () => (site.on && me) ? `<div class="setcard"><b>Сайт сейчас закрыт для остальных пользователей.</b><p class="muted" style="margin:4px 0 0;font-size:13px">${isTeam(me) ? 'Вы видите его как Команда.' : 'Вам выдан специальный доступ.'}</p></div>` : '';
 let siteQ = '';
 function siteCandHtml(){
@@ -3448,7 +3529,7 @@ function bindAdmin(){
   c.querySelectorAll('[data-tc]').forEach(b => b.onclick = () => { const t = tickets.find(x => x.id === b.dataset.tc); if (t && isTeam(me)){ t.status = 'closed'; t.seen = t.seen || false; saveTix(); render(); toast('Обращение закрыто'); } });
 }
 
-$('#logoutSide').onclick = logout;
+$('#logoutSide').onclick = () => isGuest() ? renderAuth('login') : logout();
 
 /* ---------- светлая / тёмная тема ---------- */
 (function(){
@@ -3497,7 +3578,7 @@ async function loadAll(){
   snapD = {}; requests.forEach(o => snapD['req:' + o.id] = JSON.stringify(o)); tickets.forEach(o => snapD['tix:' + o.id] = JSON.stringify(o));
   return true;
 }
-function saveUsers(){ clearTimeout(suT); suT = setTimeout(flushUsers, 300); }
+function saveUsers(){ if (me && me.guest) return; clearTimeout(suT); suT = setTimeout(flushUsers, 300); }
 async function flushAlbums(){
   if (!useAT || !me) return;
   const seen = new Set();
@@ -3572,7 +3653,8 @@ async function saveSite(){
   return true;
 }
 function reloadStore(silent){
-  if (!me) return; const u = users.find(x => x.id === me.id);
+  if (!me) return;
+  if (me.guest){ if (!silent) render(); return; } const u = users.find(x => x.id === me.id);
   if (!u){ logout(); return; } if (u.blocked){ logout(); showErr(blockMsg(u)); return; }
   me = u; profile = me; playlists = me.playlists = me.playlists || []; me.likes = me.likes || [];
   if (!silent){ applyTheme(me.theme); applyRole(); render(); }
@@ -3938,6 +4020,7 @@ function s3DupSheet(){
 
 /* ---------- подписки ---------- */
 async function s3Follow(id){
+  if (isGuest()) return needAuth('Подписки доступны после входа или регистрации');
   if (!me || !S3.has.follows || id === me.id) return;
   const on = S3.follows.has(id);
   if (on) S3.follows.delete(id); else S3.follows.add(id);
@@ -4134,14 +4217,16 @@ async function s3Boot(){
 { const _ea = enterApp; enterApp = function(){ const r = _ea.apply(this, arguments); s3Boot(); return r; }; }
 
 (async function init(){
-  if (!SB){ renderAuth('login'); return toast('Не загрузилась библиотека Supabase. Проверьте интернет.'); }
+  if (!SB){ enterGuest(); return toast('Не загрузилась библиотека Supabase. Проверьте интернет.'); }
   const { data: { session } } = await SB.auth.getSession();
-  if (session && await loadAll()){
+  let ok = false;
+  if (session && (ok = await loadAll())){
     const u = users.find(x => x.id === session.user.id);
     if (u && !u.blocked){ enterApp(u, { persist: true }); return; }
     await SB.auth.signOut();
   }
-  renderAuth('login');
+  if (!ok) await loadAll();      // без входа: только чтение библиотеки
+  enterGuest();
 })();
 
 
@@ -4679,6 +4764,10 @@ renderAuth = function(){
     box.insertAdjacentHTML('beforeend', '<p style="text-align:center;margin-top:10px;font-size:13px"><button type="button" class="lnk" id="spGuest">Проблемы со входом? Помощь</button></p>');
     $('#spGuest').onclick = () => spOpen(true);
   }
+  if (box && isGuest() && !box.querySelector('#authClose')){
+    box.insertAdjacentHTML('beforeend', '<p style="text-align:center;margin-top:6px;font-size:13px"><button type="button" class="lnk" id="authClose">Продолжить без входа — слушать как гость</button></p>');
+    $('#authClose').onclick = () => $('#auth').classList.remove('open');
+  }
   return r;
 };
 
@@ -4703,6 +4792,7 @@ function storageInfo(run){
 /* ---------- кнопка ⋯ у верхней аватарки (рядом с «Загрузить») ---------- */
 function profMenu(){
   if (!me) return;
+  if (me.guest) return renderAuth('login');
   menu('Профиль', PTABS.filter(x => !(x[0] === 'support' && isTeam(me))).map(([k, label, icon]) => ({ label, icon, fn: () => { go('profile'); profTab = k; render(); $('#main').scrollTop = 0; } }))
     .concat([{ label: 'Выйти из аккаунта', icon: 'logout', danger: true, fn: async () => { if (await askConfirm('Выйти из аккаунта?', 'Выйти', true)) logout(); } }]));
 }
