@@ -2315,7 +2315,21 @@ function setW(l, k, v){ ensureW(l)[k] = v; l.t = l.w.find(x => x != null) ?? nul
 const fmt2 = s => Math.floor(s/60) + ':' + (s % 60).toFixed(2).padStart(5, '0');
 const parseTm = v => { v = String(v).trim().replace(',', '.'); const m = v.match(/^(\d+):(\d+(?:\.\d+)?)$/); if (m) return +m[1]*60 + +m[2]; return /^\d+(\.\d+)?$/.test(v) ? +v : null; };
 const lrcTag = s => '[' + String(Math.floor(s/60)).padStart(2, '0') + ':' + (s % 60).toFixed(2).padStart(5, '0') + ']';
-const saveLyr = t => { clearTimeout(svT); svT = setTimeout(() => dbPut(t).catch(() => toast('Не удалось сохранить текст')), 500); };
+/* тайминги: локальная копия защищена от затирания фоновым обновлением из базы (Realtime/loadAll) */
+const lyKeep = {}, lyTm = {}; let lyN = 0;
+const lyPending = () => Object.values(lyKeep).some(k => k.dirty);
+async function flushLyr(id){
+  clearTimeout(lyTm[id]); const k = lyKeep[id], t = byId(id); if (!k || !t) return;
+  t.lyrics = k.lyrics; const n = k.n;
+  try { await dbPut(t); if (lyKeep[id] && lyKeep[id].n === n){ lyKeep[id].dirty = false; lyKeep[id].at = Date.now(); } }
+  catch (e) { toast('Не удалось сохранить текст'); }
+}
+const saveLyr = (t, now) => {
+  lyKeep[t.id] = { lyrics: t.lyrics, n: ++lyN, dirty: true, at: Date.now() };
+  clearTimeout(lyTm[t.id]);
+  if (now) return flushLyr(t.id);
+  lyTm[t.id] = setTimeout(() => flushLyr(t.id), 500);
+};
 
 /* цвета фона берём из обложки */
 function palette(t){
@@ -2446,13 +2460,18 @@ function openLyricsText(){
   $('#lTa').value = (t.lyrics || []).map(l => (l.t != null ? lrcTag(l.t) : '') + l.s).join('\n');
   $('#lCancel').onclick = closeSheet;
   $('#lSave').onclick = () => {
-    const old = t.lyrics || [];
+    const old = t.lyrics || [], used = new Set();
+    const pick = (i, ok) => { const c = (old[i] && !used.has(old[i]) && ok(old[i])) ? old[i] : old.find(x => !used.has(x) && ok(x)); if (c) used.add(c); return c; };
     t.lyrics = $('#lTa').value.split('\n').map(r => r.trim()).filter(Boolean).map((r, i) => {
       const m = r.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
-      if (m) return { t: +m[1] * 60 + +m[2], s: m[3].trim() || '♪', w: null };
-      const o = old[i]; return o && o.s === r ? { t: o.t, s: r, w: o.w } : { t: null, s: r };
+      if (m){
+        const tt = +m[1] * 60 + +m[2], s = m[3].trim() || '♪';
+        const o = pick(i, x => x.s === s && x.t != null && Math.abs(x.t - tt) < .006);      // та же строка с тем же временем — оставляем время каждого слова
+        return { t: tt, s, w: o && Array.isArray(o.w) ? o.w : null };
+      }
+      const o = pick(i, x => x.s === r); return o ? { t: o.t, s: r, w: o.w } : { t: null, s: r };
     });
-    dbPut(t); closeSheet(); syncOn ? exitSync() : renderLyrics();
+    saveLyr(t, true); closeSheet(); syncOn ? exitSync() : renderLyrics();
   };
 }
 
@@ -2464,7 +2483,7 @@ function enterSync(){
   for (let i = 0; i < t.lyrics.length; i++){ const k = ensureW(t.lyrics[i]).findIndex(x => x == null); if (k >= 0){ pi = i; pk = k; break; } }
   $('#syncbar').hidden = false; renderLyrics();
 }
-function exitSync(){ syncOn = false; $('#syncbar').hidden = true; const t = byId(cur); if (t && t.lyrics) dbPut(t); renderLyrics(); }
+function exitSync(){ syncOn = false; $('#syncbar').hidden = true; const t = byId(cur); if (t && t.lyrics) saveLyr(t, true); renderLyrics(); }
 function mark(){
   const t = byId(cur); if (!t || !t.lyrics || pi >= t.lyrics.length) return;
   const l = t.lyrics[pi]; setW(l, pk, Math.max(0, +(audio.currentTime - .15).toFixed(2))); si = pi; sk = pk;
@@ -2503,6 +2522,12 @@ $('#flyrics').addEventListener('change', e => {
   else if (v == null){ toast('Формат: 1:02.34 или 62.34'); inp.value = l.w[k] == null ? '' : fmt2(l.w[k]); return; }
   else { setW(l, k, +v.toFixed(2)); inp.value = fmt2(l.w[k]); audio.currentTime = l.w[k]; si = +ln.dataset.i; sk = k; }
   saveLyr(t);
+});
+$('#flyrics').addEventListener('focusin', e => {
+  const inp = e.target.closest && e.target.closest('.tmi'); if (!inp || !syncOn) return;
+  const ln = inp.closest('.ln'), wd = inp.closest('.wd'); if (!ln || !wd) return;
+  si = +ln.dataset.i; sk = +wd.dataset.k;
+  $('#flyrics').querySelectorAll('.wd.sel').forEach(x => x.classList.remove('sel')); wd.classList.add('sel');
 });
 $('#flyrics').addEventListener('keydown', e => { if (e.target.classList.contains('tmi') && e.key === 'Enter'){ e.preventDefault(); e.target.blur(); } });
 $('#lHide').onclick = () => { hideW = !hideW; localStorage.setItem('a1_hide2', hideW ? '1' : '0'); renderLyrics(true); };
@@ -3452,6 +3477,7 @@ async function loadAll(){
   const [p, t, d, al, sb, st] = await Promise.all([SB.from('a1_profiles').select('*'), SB.from('a1_tracks').select('*').order('added', { ascending: false }), SB.from('a1_docs').select('*').neq('kind', 'hist'), SB.from('a1_albums').select('*'), SB.from('a1_subs').select('*'), SB.from('a1_site').select('*').eq('id', 'main').maybeSingle()]);
   if (p.error || t.error){ toast('Нет связи с базой данных'); return false; }
   users = p.data.map(rowToUser); tracks = t.data.map(rowToTrack).filter(x => !x.publishAt || x.publishAt <= Date.now() || x.owner === (me && me.id) || (me && isStaff(me)));
+  tracks.forEach(x => { const k = lyKeep[x.id]; if (k && (k.dirty || Date.now() - k.at < 8000)) x.lyrics = k.lyrics; });      // не даём устаревшей копии из базы стереть свежую разметку
   const dd = d.data || []; requests = dd.filter(x => x.kind === 'req').map(x => x.data); tickets = dd.filter(x => x.kind === 'tix').map(x => x.data);
   subErr = sb.error ? (sb.error.message || 'ошибка') : '';
   submissions = sb.error ? [] : (sb.data || []).map(r => r.data);
@@ -3641,7 +3667,7 @@ async function refreshNow(){
   const a = sig(); if (await loadAll()){ reloadStore(sig() === a); finalizeSubs(); }
 }
 let rtT = 0, rtDirty = false, rtCh = null;
-const refreshBlocked = () => !me || document.hidden || suT || flushing || subBusy || $('#overlay').classList.contains('open') || /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+const refreshBlocked = () => !me || document.hidden || suT || flushing || subBusy || syncOn || lyPending() || $('#overlay').classList.contains('open') || /INPUT|TEXTAREA/.test(document.activeElement.tagName);
 function scheduleRefresh(){ rtDirty = true; clearTimeout(rtT); rtT = setTimeout(tryRefresh, 800); }
 async function tryRefresh(){
   if (!rtDirty) return;
