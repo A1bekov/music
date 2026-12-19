@@ -3501,8 +3501,12 @@ async function flushDocs(kind, arr){
   const seen = new Set();
   for (const o of arr){
     const k = kind + ':' + o.id; seen.add(k); const j = JSON.stringify(o); if (snapD[k] === j) continue;
-    const q = await SB.from('a1_docs').upsert({ kind, id: o.id, user_id: o.userId, data: o });
-    if (q.error) toast('Не удалось сохранить: ' + q.error.message); else snapD[k] = j;
+    let q;
+    if (snapD[k] !== undefined){   // запись уже есть в базе: обновляем только data (upsert упирался в RLS, когда отвечает не автор)
+      q = await SB.from('a1_docs').update({ data: o }).eq('kind', kind).eq('id', o.id).select('id');
+      if (!q.error && !(q.data && q.data.length)) q = { error: { message: 'нет прав изменить запись. В Supabase нужна политика для роли team на таблицу a1_docs' } };
+    } else q = await SB.from('a1_docs').upsert({ kind, id: o.id, user_id: o.userId, data: o });
+    if (q.error){ toast('Не удалось сохранить: ' + q.error.message); if (kind === 'tix') setTimeout(refreshNow, 1500); } else snapD[k] = j;
   }
   for (const k of Object.keys(snapD)) if (k.startsWith(kind + ':') && !seen.has(k)){
     await SB.from('a1_docs').delete().eq('kind', kind).eq('id', k.slice(kind.length + 1)); delete snapD[k];
