@@ -1122,7 +1122,7 @@ body.is-guest #topAvatar,body.is-guest #topMore,body.is-guest .side-title,body.i
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch(e){} }
   window.fcMotionCardHtml = function(){
     var seg = function(id, on){ return '<div class="seg" id="' + id + '"><button data-v="0" class="' + (on ? '' : 'on') + '">Выкл</button><button data-v="1" class="' + (on ? 'on' : '') + '">Вкл</button></div>'; };
-    return '<div class="setcard"><h3>Панель в полноэкранном плеере</h3>' +
+    return '<div class="setcard"><h3>Оформление плеера: анимация панели</h3>' +
       '<p class="muted" style="font-size:13px">Эффекты панели с обложкой и кнопками. Включайте и выключайте по отдельности.</p>' +
       '<div class="field"><label>Уход в центр в конце песни (через 3 секунды после того, как текст исчезнет)</label>' + seg('fcCenterSeg', cfg.center) + '</div>' +
       '<div class="field"><label>Лёгкое движение панели за курсором мыши</label>' + seg('fcFollowSeg', cfg.follow) + '</div>' +
