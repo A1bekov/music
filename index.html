@@ -960,9 +960,11 @@ body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:
 }
 </style>
 <style>
-/* текст песни скрыт, пока песня не началась, и плавно поднимается снизу */
-html body .flyrics.pre .ln{opacity:0!important;filter:blur(6px)!important;transform:translateY(90px) scale(.95)!important;transition:none!important;pointer-events:none}
-html body .flyrics.rise:not(.sync) .ln{transition:opacity 1s cubic-bezier(.2,.85,.2,1) var(--in,0ms),transform 1.2s cubic-bezier(.2,.85,.2,1) var(--in,0ms),filter 1s cubic-bezier(.2,.85,.2,1) var(--in,0ms)!important}
+/* текст песни скрыт, пока песня не началась, затем плавно поднимается снизу (keyframes работают даже когда плеер только что открылся) */
+html body .flyrics.pre .ln{opacity:0!important;transition:none!important;pointer-events:none}
+@keyframes lnRise{from{opacity:0;transform:translateY(90px) scale(.95);filter:blur(8px)}}
+html body .flyrics.intro:not(.sync) .ln{transition:none!important;animation:lnRise 1.2s cubic-bezier(.2,.85,.2,1) var(--in,0ms) backwards}
+@media (prefers-reduced-motion:reduce){html body .flyrics.intro:not(.sync) .ln{animation-duration:.01s}}
 </style>
 </head>
 <body>
@@ -2398,11 +2400,11 @@ function renderLyrics(keep){
 
 /* построчное появление: строка загорается целиком в своё время */
 function lyPre(box, on){
-  if (!on){
-    box.querySelectorAll('.ln').forEach((el, k) => el.style.setProperty('--in', Math.min(k, 10) * 80 + 'ms'));
-    box.classList.add('rise'); clearTimeout(box._rt); box._rt = setTimeout(() => box.classList.remove('rise'), 2400);
-  } else box.classList.remove('rise');
-  box.classList.toggle('pre', on);
+  clearTimeout(box._rt);
+  if (on){ box.classList.remove('intro'); box.classList.add('pre'); return; }
+  box.querySelectorAll('.ln').forEach((el, k) => el.style.setProperty('--in', (250 + Math.min(k, 10) * 90) + 'ms'));
+  box.classList.add('intro'); box.classList.remove('pre');
+  box._rt = setTimeout(() => box.classList.remove('intro'), 3400);
 }
 function tick(){
   if (!$('#full').classList.contains('open')){ raf = 0; return; }
