@@ -5692,5 +5692,59 @@ class Container {
   else window.addEventListener('load', function () { setTimeout(start, 300) })
 })()
 </script>
+
+<style id="fcardMotionCss">
+/* панель плеера: смещение задаётся из JS (центр + параллакс за курсором) */
+.full .fcard{will-change:transform;position:relative;z-index:3}
+.full .lcol{transition:opacity .7s ease}
+.full .fbody.centered .lcol{opacity:0;pointer-events:none}
+</style>
+<script>
+(function(){
+  var full = document.getElementById('full');
+  var fly  = document.getElementById('flyrics');
+  if (!full || !fly) return;
+  var body = full.querySelector('.fbody');
+  var card = full.querySelector('.fcard');
+  if (!body || !card) return;
+
+  var MAX = 16;                 /* насколько далеко (px) панель следует за курсором */
+  var mx = 0, my = 0;           /* цель: положение курсора -1..1 */
+  var px = 0, py = 0;           /* сглаженный параллакс */
+  var cx = 0, cy = 0;           /* сглаженное смещение в центр */
+  var raf = 0;
+
+  full.addEventListener('mousemove', function(e){
+    mx = (e.clientX / window.innerWidth  - .5) * 2;
+    my = (e.clientY / window.innerHeight - .5) * 2;
+  });
+  full.addEventListener('mouseleave', function(){ mx = 0; my = 0; });
+
+  /* куда сдвигать панель, чтобы она оказалась в центре экрана */
+  function centerTarget(){
+    if (!fly.classList.contains('outro')) return [0, 0];
+    if (card.offsetWidth > body.clientWidth * .8) return [0, 0];  /* мобильная раскладка — не двигаем */
+    var tx = body.clientWidth  / 2 - (card.offsetLeft + card.offsetWidth  / 2);
+    var ty = body.clientHeight / 2 - (card.offsetTop  + card.offsetHeight / 2);
+    return [tx, ty];
+  }
+
+  function frame(){
+    if (!full.classList.contains('open')){ raf = 0; return; }
+    var t = centerTarget();
+    body.classList.toggle('centered', t[0] !== 0 || t[1] !== 0);
+    /* чем меньше коэффициент, тем плавнее и медленнее движение */
+    cx += (t[0] - cx) * .045;  cy += (t[1] - cy) * .045;
+    px += (mx * MAX - px) * .08; py += (my * MAX - py) * .08;
+    card.style.transform = 'translate3d(' + (cx + px).toFixed(2) + 'px,' + (cy + py).toFixed(2) + 'px,0)';
+    raf = requestAnimationFrame(frame);
+  }
+  function start(){ if (!raf) raf = requestAnimationFrame(frame); }
+
+  new MutationObserver(function(){ if (full.classList.contains('open')) start(); })
+    .observe(full, { attributes: true, attributeFilter: ['class'] });
+  if (full.classList.contains('open')) start();
+})();
+</script>
 </body>
 </html>
