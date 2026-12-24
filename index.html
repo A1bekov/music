@@ -5998,7 +5998,61 @@ const D=`Главная|Басты бет|Home
 Подписки|Жазылымдар|Following
 Топ исполнителей|Үздік орындаушылар|Top artists
 Самое слушаемое на A1bekovMusic.|A1bekovMusic-та ең көп тыңдалғандар.|Most played on A1bekovMusic.
-Все|Барлығы|All`;
+Все|Барлығы|All
+Раздел|Бөлім|Section
+Статус|Күйі|Status
+Предложения по улучшению|Жақсарту ұсыныстары|Improvement ideas
+Вопросы|Сұрақтар|Questions
+Вход и аккаунт|Кіру және аккаунт|Sign-in and account
+Музыка и плеер|Музыка және плеер|Music and player
+Проблемы с сайтом|Сайт ақаулары|Site problems
+Другое|Басқа|Other
+Новые|Жаңа|New
+С ответом|Жауап берілген|Answered
+Закрытые|Жабылған|Closed
+Поиск по имени или логину|Аты немесе логині бойынша іздеу|Search by name or username
+сайт открыт для всех|сайт бәріне ашық|the site is open to everyone
+сайт закрыт|сайт жабық|the site is closed
+. Когда сайт закрыт, внутрь не попадает никто, кроме Команды и людей из списка ниже. Удобно на время обновления.|. Сайт жабық кезде Команда мен төмендегі тізімдегі адамдардан басқа ешкім кіре алмайды. Жаңарту кезінде ыңғайлы.|. While the site is closed, only the Team and the people listed below can get in. Handy during updates.
+Закрыть сайт|Сайтты жабу|Close site
+Открыть сайт|Сайтты ашу|Open site
+Сохранить сообщение|Хабарламаны сақтау|Save message
+Найти пользователя и дать доступ|Пайдаланушыны тауып, рұқсат беру|Find a user and give access
+Дать доступ|Рұқсат беру|Give access
+Слушатель|Тыңдаушы|Listener
+Администратор|Әкімші|Administrator
+Модератор|Модератор|Moderator
+Одобрить|Мақұлдау|Approve
+Разблокировать|Бұғаттан шығару|Unblock
+Роль|Рөл|Role
+Жалоба:|Шағым:|Report:
+Трек:|Трек:|Track:
+От:|Кімнен:|From:
+Пока никому. Команда заходит всегда.|Әзірге ешкімге. Команда әрқашан кіре алады.|No one yet. The Team can always get in.
+Сайт сейчас закрыт для остальных пользователей.|Сайт қазір басқа пайдаланушыларға жабық.|The site is currently closed to other users.
+Служебная информация · только Команда|Қызметтік ақпарат · тек Команда|Internal info · Team only
+Удалённых треков нет|Жойылған трек жоқ|No deleted tracks
+Выберите, о чём хотите написать:|Не туралы жазғыңыз келетінін таңдаңыз:|Choose what to write about:
+Ответ на обращение|Өтінішке жауап|Reply to request
+Без сообщения|Хабарламасыз|No message
+Мы отправим одноразовый код на почту, указанную при регистрации.|Тіркелу кезінде көрсетілген поштаға бір реттік код жібереміз.|We will send a one-time code to the email you registered with.
+Почта из аккаунта|Аккаунттағы пошта|Account email
+Отправить код ещё раз|Кодты қайта жіберу|Send code again
+Начните вводить, чтобы найти трек. Ищем по названию, автору и словам из песни.|Трек табу үшін жаза бастаңыз. Атауы, авторы және ән сөздері бойынша іздейміз.|Start typing to find a track. We search by title, artist and lyrics.
+Пользователи не найдены|Пайдаланушы табылмады|No users found
+Найдены старые треки|Ескі тректер табылды|Old tracks found
+Перенести|Көшіру|Move
+оригинал|түпнұсқа|original
+Дубли по файлу|Файл бойынша көшірмелер|Duplicate files
+За этот период ещё нет прослушиваний|Бұл кезеңде әзірге тыңдалым жоқ|No plays in this period yet
+Примите Условия использования и политику конфиденциальности|Пайдалану шарттары мен құпиялылық саясатын қабылдаңыз|Accept the Terms of use and Privacy policy
+Читать Условия использования|Пайдалану шарттарын оқу|Read the Terms of use
+Читать Политику конфиденциальности|Құпиялылық саясатын оқу|Read the Privacy policy
+Я принимаю|Мен қабылдаймын|I accept
+и|және|and
+Условия|Шарттар|Terms
+Конфиденциальность|Құпиялылық|Privacy
+Обязательно для регистрации.|Тіркелу үшін міндетті.|Required to sign up.`;
 const lang=(()=>{try{return localStorage.getItem('a1_lang')||'ru'}catch(e){return 'ru'}})();
 const M=new Map(D.split('\n').map(l=>{const p=l.split('|');return [p[0],p[lang==='kk'?1:2]]}));
 const SKIP='.t-title,.flyrics,textarea,script,style,.tix,[data-noi18n]';
