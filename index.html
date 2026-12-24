@@ -3017,7 +3017,6 @@ function profileHtml(){
     </div>`;
 }
 function supportCardHtml(){
-  if (isTeam(me)) return '';
   const mine = tickets.filter(t => t.userId === me.id).sort((a, b) => b.created - a.created);
   return `<div class="setcard"><h3>Написать Команде</h3>
     <p class="muted" style="font-size:13px">Есть вопрос или идея, как улучшить сервис? Напишите людям с ролью «Команда» — они ответят здесь же.</p>
@@ -4418,7 +4417,7 @@ bindProfile = function(){
   _bp5();
   const hb = $('#helpBtn'); if (hb) hb.onclick = helpSheet;
   const m = $('#profMore'), b = $('#profBack');
-  if (m) m.onclick = () => menu('Профиль', PTABS.filter(x => !(x[0] === 'support' && isTeam(me))).map(([k, label, icon]) => ({ label, icon, fn: () => { profTab = k; render(); $('#main').scrollTop = 0; } })));
+  if (m) m.onclick = () => menu('Профиль', PTABS.map(([k, label, icon]) => ({ label, icon, fn: () => { profTab = k; render(); $('#main').scrollTop = 0; } })));
   if (b) b.onclick = () => { profTab = 'main'; render(); $('#main').scrollTop = 0; };
 };
 
@@ -4826,7 +4825,6 @@ renderAuth = function(){
 };
 
 supportCardHtml = function(){
-  if (isTeam(me)) return '';
   const mine = tickets.filter(t => t.userId === me.id).sort((a, b) => b.created - a.created);
   return `<div class="setcard" data-support="1"><h3>Помощь и поддержка</h3>
     <p class="muted" style="font-size:13px">Нажмите «Написать в поддержку»: чат сразу подскажет решение (вход, пароль, загрузка музыки, плеер и другое). Если ответа не найдётся, сможете отправить сообщение Команде. Его увидят только люди с ролью «Команда».</p>
@@ -4847,7 +4845,7 @@ function storageInfo(run){
 function profMenu(){
   if (!me) return;
   if (me.guest) return renderAuth('login');
-  menu('Профиль', PTABS.filter(x => !(x[0] === 'support' && isTeam(me))).map(([k, label, icon]) => ({ label, icon, fn: () => { go('profile'); profTab = k; render(); $('#main').scrollTop = 0; } }))
+  menu('Профиль', PTABS.map(([k, label, icon]) => ({ label, icon, fn: () => { go('profile'); profTab = k; render(); $('#main').scrollTop = 0; } }))
     .concat([{ label: 'Выйти из аккаунта', icon: 'logout', danger: true, fn: async () => { if (await askConfirm('Выйти из аккаунта?', 'Выйти', true)) logout(); } }]));
 }
 function topMore(){
