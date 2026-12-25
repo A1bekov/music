@@ -1022,6 +1022,60 @@ body .app .setcard{background-color:var(--veil)!important}
 :root[data-mode=dark] .app :is(.nav-item,.card,h2,.muted,.player){text-shadow:0 1px 4px #02122b99}
 @media(prefers-reduced-transparency:reduce){body[data-scene]{--surface:var(--bg)!important;--veil:var(--bg)!important}}
 </style>
+<style>
+/* Keep the photograph unchanged. Contrast belongs to the controls. */
+
+:root[data-mode] body:is([data-scene=photo],[data-scene=alpine]){--tint:transparent;--surface:rgba(247,250,255,.68);--veil:rgba(250,252,255,.45)}
+:root[data-mode=dark] body:is([data-scene=photo],[data-scene=alpine]){--surface:rgba(7,16,36,.41);--veil:rgba(5,12,27,.39)}
+body:is([data-scene=photo],[data-scene=alpine]) .feature:before{opacity:1}
+body:is([data-scene=photo],[data-scene=alpine]) .content :is(.card,.row,.sectionTitle,.prof,.search,.trk2){background-color:var(--surface);border-radius:18px;backdrop-filter:blur(13px)}
+body:is([data-scene=photo],[data-scene=alpine]) .content :is(.sectionTitle,.prof){padding:14px}
+body:is([data-scene=photo],[data-scene=alpine]) .content>:is(h1,h2,p,.actions){color:#fff;text-shadow:0 1px 5px #000;background:linear-gradient(90deg,#08152ba8,transparent);padding:9px 14px;border-radius:14px}
+body:is([data-scene=photo],[data-scene=alpine]) .content>.actions .ghost{color:white;background:#07112499}
+#player .vol{gap:5px}
+:is(#player,.ftop) :is(#bQueue,#bTune,#fQueue,#fTune){display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;width:auto;height:44px;border:1px solid var(--edge);background:#ffffff14;border-radius:16px;color:inherit}
+:is(#player,.ftop) :is(#bQueue,#bTune,#fQueue,#fTune):hover{background:#ffffff38}
+.toolName{font-size:12px;font-weight:650}
+@media(min-width:1150px){#player :is(#bQueue,#bTune),.ftop :is(#fQueue,#fTune){padding:0 10px}}
+@media(max-width:1149px){.toolName{display:none}#player .vol input{flex:0 1 80px;min-width:48px;width:7vw}}
+@media(max-width:400px){.ftop{gap:3px}.ftop .ttl{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}}
+#sheet:has(.panelHead){max-width:550px;padding:0 18px 18px}
+.panelHead{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--sheet);z-index:5;padding:14px 0}
+.panelHead h3{margin:0}.panelHead button,#sheet .pchips button,.qrow .icon-btn{min-height:44px}
+#sheet .qrow{gap:5px;border-bottom:1px solid var(--line)}.qrow .qm{padding:6px 2px;text-align:left;min-height:46px;color:inherit}
+.qrow .qm>*{max-width:100%}.qrow .qh,.qrow .icon-btn{min-width:40px;text-align:center}
+.qrow.on{box-shadow:inset 3px 0 var(--a1)}.qrow.on .qm b{font-weight:800}
+#sheet button:disabled,.studio button:disabled{opacity:.55;cursor:default}
+#sheet .eqrow{min-height:36px}#sheet .eqrow input{min-width:0}
+#sheet .tg{padding:12px 0;border-bottom:1px solid var(--line)}
+#sheet nav.pchips{gap:5px}#sheet nav.pchips button{flex:auto;padding:7px 9px}
+.helpTopics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.helpTopics button,.fitGroups button{color:var(--text);background:var(--panel2);font-weight:600;border-radius:14px;min-height:44px;padding:10px 14px}
+.helpTopics button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}
+.helpTopics button:hover,.fitGroups button:hover{background:var(--surf-hi)}
+.helpTopics span{font-size:21px}.setcard[data-support] p{font-size:14px;line-height:1.5}
+.studio .fitStage{display:flex;align-items:center;gap:26px;position:relative;isolation:isolate;overflow:hidden;padding:42px 30px;margin:14px 0;border-radius:22px;color:white;background:radial-gradient(ellipse at 16% 10%,#6453af,transparent 51%),linear-gradient(115deg,#0b1220,#182950 70%,#0a1325)}
+.fitStage:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 80px 50%,transparent 0 9px,#fff1 10px,transparent 11px 18px);mask-image:linear-gradient(90deg,black,transparent 85%)}
+#fitAvatar{width:108px;height:108px;font-size:42px;box-shadow:0 12px 35px #0006}
+.fitTitle{display:grid;gap:5px;flex:1}.fitTitle strong{font-size:24px;letter-spacing:-.03em}.fitTitle small{color:#d8e2ff}
+#fitApply{background:white;color:#11203a}
+.fitGroups{display:flex;gap:5px;flex-wrap:wrap}.fitGroups button{background:transparent}
+.fitGroups [aria-pressed=true]{box-shadow:inset 0 -2px var(--a1);border-radius:5px}
+.studio .frgrid{display:flex;flex-wrap:wrap;gap:6px}
+.studio .frbtn{background:transparent;width:calc(25% - 5px);padding:27px 3px 12px;gap:15px;font-size:13px}
+.studio .frbtn[hidden]{display:none!important}.studio .frbtn:hover{background:var(--panel2)}
+.studio .frbtn[aria-pressed=true]{background:var(--panel2);border-color:var(--a1)}
+.studio .frbtn .avatar{width:64px;height:64px}
+@media(max-width:600px){.helpTopics{grid-template-columns:1fr}.studio .fitStage{flex-wrap:wrap;padding:34px 18px 18px;gap:18px}#fitAvatar{width:82px;height:82px}#fitApply{width:100%}.studio .frbtn{width:calc(33.33% - 4px);font-size:12px}.studio .frbtn .avatar{width:50px;height:50px}.fitGroups button{font-size:12px;padding:6px}.fitTitle strong{font-size:20px}}
+.fr-vinyl::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-65%20-80%20130%20160%22%20fill%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fadb8a%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%2375cfff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c38bff%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20r%3D%2251%22%20stroke%3D%22%230b1019%22%20stroke-width%3D%2211%22%2F%3E%3Ccircle%20r%3D%2255%22%20stroke%3D%22url(%23g)%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20r%3D%2252%22%20stroke%3D%22%23717685%22%2F%3E%3Ccircle%20r%3D%2249%22%20stroke%3D%22url(%23g)%22%2F%3E%3Cpath%20d%3D%22M26%20-42L31%20-47M30%20-39L35%20-44M-32%2038L-37%2043%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E")}
+.fr-orbit::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-65%20-80%20130%20160%22%20fill%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fadb8a%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%2375cfff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c38bff%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20r%3D%2249%22%20stroke%3D%22url(%23g)%22%20stroke-width%3D%222%22%2F%3E%3Cellipse%20rx%3D%2262%22%20ry%3D%2219%22%20transform%3D%22rotate(-29)%22%20stroke%3D%22url(%23g)%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%22100%2085%2080%2010%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%22-33%22%20r%3D%225%22%20fill%3D%22%23ffeeac%22%2F%3E%3Cpath%20d%3D%22M-33%20-50l2%208%208%202-8%202-2%208-2-8-8-2%208-2Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E")}
+.fr-wave::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-65%20-80%20130%20160%22%20fill%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fadb8a%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%2375cfff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c38bff%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20r%3D%2249%22%20stroke%3D%22url(%23g)%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(0)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(5)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-55%22%20transform%3D%22rotate(10)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-58%22%20transform%3D%22rotate(15)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-61%22%20transform%3D%22rotate(20)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-60%22%20transform%3D%22rotate(25)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-57%22%20transform%3D%22rotate(30)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-54%22%20transform%3D%22rotate(35)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(40)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(45)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(50)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-55%22%20transform%3D%22rotate(55)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-59%22%20transform%3D%22rotate(60)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-61%22%20transform%3D%22rotate(65)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-59%22%20transform%3D%22rotate(70)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-56%22%20transform%3D%22rotate(75)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(80)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(85)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(90)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-54%22%20transform%3D%22rotate(95)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-56%22%20transform%3D%22rotate(100)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-60%22%20transform%3D%22rotate(105)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-61%22%20transform%3D%22rotate(110)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-59%22%20transform%3D%22rotate(115)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-55%22%20transform%3D%22rotate(120)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(125)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(130)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(135)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-54%22%20transform%3D%22rotate(140)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-57%22%20transform%3D%22rotate(145)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-60%22%20transform%3D%22rotate(150)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-61%22%20transform%3D%22rotate(155)%22%20stroke%3D%22%2363f7ee%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-57%22%20transform%3D%22rotate(160)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-54%22%20transform%3D%22rotate(165)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(170)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(175)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(180)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-55%22%20transform%3D%22rotate(185)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-58%22%20transform%3D%22rotate(190)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-61%22%20transform%3D%22rotate(195)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-60%22%20transform%3D%22rotate(200)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-56%22%20transform%3D%22rotate(205)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-54%22%20transform%3D%22rotate(210)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(215)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(220)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(225)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-56%22%20transform%3D%22rotate(230)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-59%22%20transform%3D%22rotate(235)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-61%22%20transform%3D%22rotate(240)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-59%22%20transform%3D%22rotate(245)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-56%22%20transform%3D%22rotate(250)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(255)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(260)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(265)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-54%22%20transform%3D%22rotate(270)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-57%22%20transform%3D%22rotate(275)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-60%22%20transform%3D%22rotate(280)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-61%22%20transform%3D%22rotate(285)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-58%22%20transform%3D%22rotate(290)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-55%22%20transform%3D%22rotate(295)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(300)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(305)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(310)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-54%22%20transform%3D%22rotate(315)%22%20stroke%3D%22%2391afff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-58%22%20transform%3D%22rotate(320)%22%20stroke%3D%22%23de9cff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-61%22%20transform%3D%22rotate(325)%22%20stroke%3D%22%23de9cff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-60%22%20transform%3D%22rotate(330)%22%20stroke%3D%22%23de9cff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-57%22%20transform%3D%22rotate(335)%22%20stroke%3D%22%23de9cff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-54%22%20transform%3D%22rotate(340)%22%20stroke%3D%22%23de9cff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(345)%22%20stroke%3D%22%23de9cff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(350)%22%20stroke%3D%22%23de9cff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%20-51V-53%22%20transform%3D%22rotate(355)%22%20stroke%3D%22%23de9cff%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+</style>
+<style>
+body:is([data-scene=photo],[data-scene=alpine]) .accountPage.profile>div:has(>.field[data-sec="edit"]:not(.psec-off)){background:var(--surface);backdrop-filter:blur(16px);border-radius:22px;padding:16px}
+.accountPage.profile .studio{scroll-margin-bottom:120px;margin-bottom:60px}
+@media(max-width:600px){.accountPage.profile .studio{margin-inline:-12px}.studio .fitStage{padding:30px 14px 16px}.accountPage.profile .fitGroups{gap:2px}}
+</style>
 </head>
 <body>
 
@@ -1105,7 +1159,7 @@ body .app .setcard{background-color:var(--veil)!important}
       </div>
       <div class="seek"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="tDur">0:00</span></div>
     </div>
-    <div class="vol"><button class="icon-btn" id="bKara" title="Минусовка: убрать голос (K)" aria-label="Минусовка"><svg><use href="#i-mic"/></svg></button><button class="icon-btn" id="bQueue" title="Очередь (Q)" aria-label="Очередь"><svg><use href="#i-queue"/></svg></button><button class="icon-btn" id="bTune" title="Скорость, таймер сна, звук" aria-label="Настройки плеера"><svg><use href="#i-tune"/></svg></button><svg style="font-size:20px;color:var(--muted)"><use href="#i-vol"/></svg><input type="range" id="vol" min="0" max="100" value="80"></div>
+    <div class="vol"><button class="icon-btn" id="bKara" title="Минусовка: убрать голос (K)" aria-label="Минусовка"><svg><use href="#i-mic"/></svg></button><button class="icon-btn" id="bQueue" title="Очередь (Q)" aria-label="Очередь"><svg><use href="#i-queue"/></svg><span class="toolName">Очередь</span></button><button class="icon-btn" id="bTune" title="Скорость, таймер сна, звук" aria-label="Настройки плеера"><svg><use href="#i-tune"/></svg><span class="toolName">Плеер</span></button><svg style="font-size:20px;color:var(--muted)"><use href="#i-vol"/></svg><input type="range" id="vol" min="0" max="100" value="80"></div>
   </footer>
 </div>
 
@@ -1128,7 +1182,7 @@ body .app .setcard{background-color:var(--veil)!important}
 <!-- full screen player -->
 <div class="full" id="full">
   <div class="fbg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><canvas class="fvis" id="fVis" hidden></canvas></div>
-  <div class="ftop"><button class="icon-btn" id="fClose" aria-label="Закрыть"><svg><use href="#i-down"/></svg></button><span class="ttl">Сейчас играет</span><button class="icon-btn" id="fScreen" aria-label="На весь экран" title="На весь экран (F11)"><svg><use href="#i-fs"/></svg></button><button class="icon-btn" id="fQueue" aria-label="Очередь"><svg><use href="#i-queue"/></svg></button><button class="icon-btn" id="fTune" aria-label="Настройки плеера"><svg><use href="#i-tune"/></svg></button><button class="icon-btn" id="fMore" aria-label="Ещё"><svg><use href="#i-more"/></svg></button></div>
+  <div class="ftop"><button class="icon-btn" id="fClose" aria-label="Закрыть"><svg><use href="#i-down"/></svg></button><span class="ttl">Сейчас играет</span><button class="icon-btn" id="fScreen" aria-label="На весь экран" title="На весь экран (F11)"><svg><use href="#i-fs"/></svg></button><button class="icon-btn" id="fQueue" aria-label="Очередь"><svg><use href="#i-queue"/></svg><span class="toolName">Очередь</span></button><button class="icon-btn" id="fTune" aria-label="Настройки плеера"><svg><use href="#i-tune"/></svg><span class="toolName">Плеер</span></button><button class="icon-btn" id="fMore" aria-label="Ещё"><svg><use href="#i-more"/></svg></button></div>
   <div class="fbody">
     <div class="fcard">
       <div class="cover art" id="fCover"><svg><use href="#i-note"/></svg></div>
@@ -1482,7 +1536,7 @@ function setNav(){
   const key = view === 'pl' ? 'playlists' : view === 'album' ? 'home' : view;
   $$('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === key));
 }
-const FRAMES = [["santa", "Шапка"], ["grinch", "Гринч"], ["deer", "Олень"], ["garland", "Гирлянда"], ["snow", "Снег"], ["gold", "Золото"], ["neon", "Неон"], ["rainbow", "Радуга"], ["crown", "Корона"], ["halo", "Нимб"], ["cat", "Кошка"], ["devil", "Рожки"], ["hearts", "Сердца"], ["flowers", "Венок"], ["stars", "Звёзды"], ["fire", "Огонь"]];
+const FRAMES = [["vinyl","Винил"],["orbit","Орбита"],["wave","Спектр"],["santa", "Шапка"], ["grinch", "Гринч"], ["deer", "Олень"], ["garland", "Гирлянда"], ["snow", "Снег"], ["gold", "Золото"], ["neon", "Неон"], ["rainbow", "Радуга"], ["crown", "Корона"], ["halo", "Нимб"], ["cat", "Кошка"], ["devil", "Рожки"], ["hearts", "Сердца"], ["flowers", "Венок"], ["stars", "Звёзды"], ["fire", "Огонь"]];
 const frCls = u => (u && FRAMES.some(f => f[0] === u.frame)) ? ' fr-' + u.frame : '';
 function renderAvatar(el, big){
   el.style.backgroundImage = profile.avatar ? `url(${safeUrl(profile.avatar)})` : '';
@@ -2256,14 +2310,14 @@ function addToQueue(id){
 function openQueue(){ renderQueue(true); }
 function renderQueue(fresh){
   const rows = queue.filter(byId).map(id => { const t = byId(id);
-    return `<div class="qrow${id === cur ? ' on' : ''}" data-q="${esc(id)}"><span class="qh" aria-label="Перетащить">⋮⋮</span><div class="qm" data-qplay="${esc(id)}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div><button class="icon-btn" data-qrm="${esc(id)}" aria-label="Убрать из очереди">${ic('x')}</button></div>`; }).join('');
-  const html = `<h3>Очередь</h3><p class="muted" style="font-size:13px;margin:0 0 8px">Нажмите на трек, чтобы включить. Перетащите ⋮⋮, чтобы поменять порядок.</p>
+    return `<div class="qrow${id === cur ? ' on' : ''}" data-q="${esc(id)}"><span class="qh" aria-label="Перетащить">⋮⋮</span><button type="button" class="qm" data-qplay="${esc(id)}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button><button class="icon-btn" ${id===cur?'disabled':''} data-qrm="${esc(id)}" aria-label="${id===cur?'Сейчас играет':'Убрать из очереди'}">${ic(id===cur?'play':'x')}</button></div>`; }).join('');
+  const html = `<header class="panelHead"><h3>Очередь · ${queue.filter(byId).length}</h3><button class="btn ghost" id="qClose">Закрыть</button></header>${rows?'<p class="muted">Выберите трек или потяните за ⋮⋮, чтобы изменить порядок.</p>':""}
     <div id="qList">${rows || '<p class="muted">Очередь пуста</p>'}</div>
-    <div class="row-btns"><button class="btn ghost" id="qClear" type="button">Очистить</button><button class="btn" id="qClose" type="button">Закрыть</button></div>`;
+    <div class="row-btns"><button class="btn ghost" id="qClear" type="button" ${queue.some(x=>x!==cur)?'':'disabled'}>Очистить очередь</button>${cur?'<button class="btn" id="qNow">К текущему</button>':''}</div>`;
   if (fresh) openSheet(html); else { const sc = $('#sheet').scrollTop; $('#sheet').innerHTML = html; $('#sheet').scrollTop = sc; }
   const list = $('#qList');
   list.querySelectorAll('[data-qplay]').forEach(b => b.onclick = () => play(b.dataset.qplay));
-  list.querySelectorAll('[data-qrm]').forEach(b => b.onclick = () => { const id = b.dataset.qrm; if (id === cur) return toast('Сейчас играет этот трек'); queue = queue.filter(x => x !== id); renderQueue(); saveLast(); });
+  list.querySelectorAll('[data-qrm]').forEach(b => b.onclick = () => { const id = b.dataset.qrm; if (id === cur) return toast('Сейчас играет этот трек'); queue = queue.filter(x => x !== id); nextUp=nextUp.filter(x=>x!==id);renderQueue(); saveLast(); });
   list.querySelectorAll('.qh').forEach(h => h.addEventListener('pointerdown', e => {
     e.preventDefault(); const row = h.closest('.qrow'); try { h.setPointerCapture(e.pointerId); } catch (er) {} row.classList.add('drag');
     const move = ev => { for (const r of [...list.children].filter(x => x !== row)){ const b = r.getBoundingClientRect(); if (ev.clientY < b.top + b.height / 2){ if (row.nextSibling !== r) list.insertBefore(row, r); return; } } list.appendChild(row); };
@@ -2272,6 +2326,7 @@ function renderQueue(fresh){
     h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   }));
   $('#qClose').onclick = closeSheet;
+  if($('#qNow'))$('#qNow').onclick=()=>list.querySelector('.on')?.scrollIntoView({block:'center',behavior:'smooth'});
   $('#qClear').onclick = () => { queue = cur ? [cur] : []; nextUp = []; renderQueue(); saveLast(); };
   if (fresh){ const on = list.querySelector('.qrow.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' }); }
 }
@@ -2423,14 +2478,16 @@ function drawVis(){
 }
 
 /* --- окно «Настройки плеера» --- */
-function openTune(){
+function openTune(page='play'){
   const left = sleepAt ? Math.max(0, Math.round((sleepAt - Date.now()) / 60000)) : 0;
   const chips = (arr, on, attr) => `<div class="pchips">${arr.map(([v, l]) => `<button type="button" ${attr}="${v}" class="${String(v) === String(on) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  openSheet(`<h3>Настройки плеера</h3>
+  openSheet(`<header class="panelHead"><h3>Настройки плеера</h3><button class="btn ghost" id="tuneClose">Готово</button></header>
+  <nav class="pchips">${[['play','Скорость и сон'],['sound','Звук'],['keys','Клавиши']].map(([k,n])=>`<button data-tune="${k}" aria-pressed="${page===k}" class="${page===k?'on':''}">${n}</button>`).join('')}</nav>
+  <section data-pane="play">
     <div class="tunesec">Скорость</div>${chips([0.75, 1, 1.25, 1.5, 2].map(v => [v, v === 1 ? 'Обычная' : v + '×']), rateV, 'data-rate')}
     <div class="tunesec">Таймер сна</div>${chips([[0, 'Выкл'], [15, '15 мин'], [30, '30 мин'], [45, '45 мин'], [60, '60 мин'], ['end', 'До конца трека']], sleepEnd ? 'end' : sleepAt ? -1 : 0, 'data-sleep')}
     <div class="muted" style="font-size:12px;margin:-6px 0 6px;min-height:16px">${sleepEnd ? 'Остановится после этого трека' : sleepAt ? `Остановится примерно через ${left || 1} мин` : ''}</div>
-    <div class="tunesec">Звук</div>
+  </section><section data-pane="sound"><div class="tunesec">Звук</div>
     <label class="tg"><span>Минусовка — убрать голос<br><small class="muted" style="font-weight:500">работает на стереозаписях; бэк-вокал и эхо могут остаться</small></span><input type="checkbox" id="fxKara" ${fx.kara ? 'checked' : ''}></label>
     <div class="eqrow"><span style="width:auto;flex:none;margin-right:8px">Оставить мелодии</span><input type="range" min="0" max="100" step="5" value="${fx.keepC ?? 0}" id="fxKeep"><span id="fxKeepV" style="width:44px;text-align:right">${fx.keepC ?? 0}%</span></div>
     <small class="muted" style="display:block;margin:-4px 0 8px">0% — центр убран полностью (мелодии и голос пропадают вместе), больше — мелодии слышнее, но и голос тоже</small>
@@ -2439,19 +2496,24 @@ function openTune(){
       ${EQ_F.map((f, i) => `<div class="eqrow"><span>${EQ_N[i]}</span><input type="range" min="-12" max="12" step="1" value="${fx.bands[i]}" data-band="${i}"><span id="eqv${i}" style="width:36px;text-align:right">${fx.bands[i] > 0 ? '+' : ''}${fx.bands[i]}</span></div>`).join('')}</div>
     <label class="tg"><span>Выравнивание громкости<br><small class="muted" style="font-weight:500">тихие места громче, резкие пики мягче</small></span><input type="checkbox" id="fxNorm" ${fx.norm ? 'checked' : ''}></label>
     <label class="tg"><span>Визуализатор<br><small class="muted" style="font-weight:500">в полноэкранном плеере</small></span><input type="checkbox" id="fxVis" ${fx.vis ? 'checked' : ''}></label>
-    <div class="tunesec">Горячие клавиши</div>
+  </section><section data-pane="keys"><div class="tunesec">Горячие клавиши</div>
     <div class="hk"><kbd>Пробел</kbd> пауза · <kbd>←</kbd> <kbd>→</kbd> ±5 секунд · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> предыдущий / следующий<br><kbd>↑</kbd> <kbd>↓</kbd> громкость (в полноэкранном плеере или с <kbd>Alt</kbd>) · <kbd>M</kbd> без звука · <kbd>L</kbd> лайк<br><kbd>Q</kbd> очередь · <kbd>S</kbd> перемешать · <kbd>R</kbd> повтор · <kbd>K</kbd> минусовка</div>
-    <div class="row-btns"><button class="btn" id="tuneClose" type="button">Готово</button></div>`);
+  </section>`);
   const box = $('#sheet');
+  box.querySelectorAll('[data-pane]').forEach(s=>s.hidden=s.dataset.pane!==page);
+  box.querySelectorAll('[data-tune]').forEach(b=>b.onclick=()=>{openTune(b.dataset.tune);box.querySelector('[data-tune].on').focus()});
+  box.querySelectorAll('[data-band]').forEach(b=>b.setAttribute('aria-label',EQ_N[b.dataset.band]));
+  $('#fxKeep').setAttribute('aria-label','Оставить мелодии');
+  box.scrollTop=0;
   box.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { rateV = +b.dataset.rate; lsSet('a1_rate', rateV); applyRate(); openTune(); });
   box.querySelectorAll('[data-sleep]').forEach(b => b.onclick = () => { const v = b.dataset.sleep; sleepSet(v === 'end' ? 'end' : +v); openTune(); });
-  box.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { fx.preset = b.dataset.pre; fx.bands = EQ_PRE[fx.preset][1].slice(); saveFx(); applyFx(); openTune(); });
+  box.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { fx.preset = b.dataset.pre; fx.bands = EQ_PRE[fx.preset][1].slice(); saveFx(); applyFx(); openTune('sound'); });
   box.querySelectorAll('[data-band]').forEach(r => r.oninput = () => {
     const i = +r.dataset.band, v = +r.value; fx.bands[i] = v; fx.preset = 'custom'; saveFx();
     $('#eqv' + i).textContent = (v > 0 ? '+' : '') + v; if (AE.ready && fx.eq) AE.filters[i].gain.value = v;
     box.querySelectorAll('[data-pre]').forEach(b => b.classList.remove('on'));
   });
-  const tg = (id, key) => { $(id).onchange = async e => { fx[key] = e.target.checked; saveFx(); await applyFx(); if (key === 'eq') $('#eqBox').hidden = !fx[key]; $(id).checked = !!fx[key]; }; };
+  const tg = (id, key) => { $(id).onchange = async e => { fx[key] = e.target.checked; saveFx(); await applyFx(); if(!box.contains(e.target))return; if (key === 'eq') $('#eqBox').hidden = !fx[key]; $(id).checked = !!fx[key]; }; };
   tg('#fxEq', 'eq'); tg('#fxNorm', 'norm'); tg('#fxVis', 'vis'); tg('#fxKara', 'kara');
   $('#fxKeep').oninput = e => { fx.keepC = +e.target.value; $('#fxKeepV').textContent = fx.keepC + '%'; saveFx(); if (AE.keep) AE.keep.gain.setTargetAtTime(fx.keepC / 100 * 2, AE.ctx.currentTime, .02); };
   $('#tuneClose').onclick = closeSheet;
@@ -3115,9 +3177,11 @@ function profileHtml(){
       <button class="btn ghost" id="chBanner">${ic('up')} ${me.banner ? 'Сменить баннер' : 'Поставить баннер'}</button>
       ${me.banner ? `<button class="btn ghost" id="rmBanner">Убрать баннер</button>` : ''}</div>
       <p class="muted" style="font-size:12px;line-height:1.5;margin:-4px 0 16px">📐 <b>Аватар:</b> квадратное фото от <b>512×512 px</b> (лучше 1000×1000). <b>Баннер:</b> <b>1200×400 px</b> (пропорции 3:1, лучше 1800×600). Фото меньшего размера будут выглядеть размытыми, а лишнее по краям обрежется.</p>
-      <div class="setcard"><h3>Рамка аватарки</h3>
-        <p class="muted" style="font-size:13px;margin:0">Выберите украшение для аватарки — его увидят все пользователи.</p>
-        <div class="frgrid">${[['none', 'Без рамки']].concat(FRAMES).map(f => `<button class="frbtn${(me.frame === f[0] || (f[0] === 'none' && !me.frame && !(nyCfg().on && nyCfg().hat))) ? ' on' : ''}" data-fr="${f[0]}"><div class="avatar${f[0] !== 'none' ? ' fr-' + f[0] : ''}" ${me.avatar ? `style="background-image:url(${safeUrl(me.avatar)})"` : ''}>${me.avatar ? '' : esc((me.name || me.login).trim().charAt(0).toUpperCase())}</div><span>${f[1]}</span></button>`).join('')}</div></div>
+<div class="setcard studio"><h3>Рамка аватарки</h3>
+<div class="fitStage"><div class="avatar" id="fitAvatar"></div><div class="fitTitle"><strong id="fitName"></strong><small id="fitState" aria-live="polite"></small></div>
+<button class="btn" id="fitApply">Применить</button></div>
+<nav class="fitGroups">${['Музыка','Зима','Сияние','Образы'].map((x,i)=>`<button data-group-id="${i}">${x}</button>`).join('')}</nav>
+<div class="frgrid">${[['none','Без рамки'],...FRAMES].map(([k,n])=>`<button class="frbtn" data-fr="${k}"><div class="avatar fr-${k}"></div><span>${n}</span></button>`).join('')}</div></div>
       <h2>Настройки аккаунта</h2>
       <div class="setcard"><h3>Почта для восстановления</h3>
         <div class="kv"><span>Почта</span>${cv(me.email, 'не указана')}</div>
@@ -3144,7 +3208,7 @@ function supportCardHtml(){
   return `<div class="setcard"><h3>Написать Команде</h3>
     <p class="muted" style="font-size:13px">Есть вопрос или идея, как улучшить сервис? Напишите людям с ролью «Команда» — они ответят здесь же.</p>
     <button class="btn" id="newTixP">${ic('plus')} Вопрос или предложение</button>
-    ${mine.length ? `<div class="adm-h" style="margin-top:16px">Мои обращения</div>${mine.slice(0, 10).map(t => tixHtml(t, false)).join('')}` : ''}</div>`;
+    <h4>Мои обращения · ${mine.length}</h4>${mine.length ? `${mine.map(t => tixHtml(t, false)).join('')}` : '<p class="muted">Пока нет обращений</p>'}</div>`;
 }
 function bindProfile(){
   bindTheme();
@@ -3155,11 +3219,36 @@ function bindProfile(){
   const setAv = async () => { toast('Аватар: ' + IMG_MIN.avatar.t); const f = await pickImage(); if (!f || !(await sizeOk(f, 'avatar'))) return; logEv(me.id, 'avatar', { old: me.avatar || '' }); me.avatar = await resizeImage(f, 400); saveUsers(); render(); toast('Аватар обновлён'); };
   on('#profAvatar', setAv); on('#chAvatar', setAv);
   const setBn = async () => { toast('Баннер: ' + IMG_MIN.banner.t); const f = await pickImage(); if (!f || !(await sizeOk(f, 'banner'))) return; me.banner = await resizeBanner(f); saveUsers(); render(); toast('Баннер обновлён'); };
-  document.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => {
-    me.frame = b.dataset.fr; saveUsers();
-    const m = $('#main'), st = m ? m.scrollTop : 0; render(); if (m) m.scrollTop = st;
-    toast(me.frame && me.frame !== 'none' ? 'Рамка применена' : 'Рамка и шапка убраны');
-  });
+  if($('#fitAvatar')){
+    const groups=[['vinyl','orbit','wave'],['santa','grinch','deer','garland','snow'],['gold','neon','rainbow','halo','stars','fire'],['crown','cat','devil','hearts','flowers']];
+    const saved=()=>me.frame||(nyCfg().on&&nyCfg().hat?'santa':'none');
+    let selected=saved();
+    const cards=$$('.studio [data-fr]'), tabs=$$('.studio [data-group-id]');
+    const face=el=>{
+      el.style.backgroundImage=me.avatar?'url('+safeUrl(me.avatar)+')':'';
+      el.textContent=me.avatar?'':(me.name||me.login||'A').trim()[0]?.toUpperCase()||'A';
+    };
+    function selectFrame(k){
+      selected=k;
+      const av=$('#fitAvatar');av.className='avatar fr-'+k;face(av);
+      const same=k===saved();
+      $('#fitName').textContent=FRAMES.find(x=>x[0]===k)?.[1]||'Без рамки';
+      $('#fitState').textContent=same?'На аватарке':'Примерка';
+      $('#fitApply').disabled=same;
+      cards.forEach(b=>b.setAttribute('aria-pressed',b.dataset.fr===k));
+    }
+    function group(i){
+      tabs.forEach((t,j)=>t.setAttribute('aria-pressed',i===j));
+      cards.forEach(b=>b.hidden=b.dataset.fr!=='none'&&!groups[i].includes(b.dataset.fr));
+    }
+    tabs.forEach((t,i)=>t.onclick=()=>group(i));
+    cards.forEach(b=>{face(b.querySelector('.avatar'));b.onclick=()=>selectFrame(b.dataset.fr)});
+    group(Math.max(0,groups.findIndex(g=>g.includes(selected))));selectFrame(selected);
+    $('#fitApply').onclick=()=>{
+      me.frame=selected; saveUsers(); selectFrame(selected);
+      renderAvatar($('#topAvatar'));renderAvatar($('#profAvatar'));toast(selected==='none'?'Рамка убрана':'Рамка применена');
+    };
+  }
   on('#chBanner', setBn); on('#profBanner', setBn);
   on('#rmBanner', () => { me.banner = ''; saveUsers(); render(); toast('Баннер убран'); });
   on('#rmAvatar', () => { logEv(me.id, 'avatar', { old: me.avatar || '' }); me.avatar = ''; saveUsers(); render(); });
@@ -4541,6 +4630,7 @@ const _bp5 = bindProfile;
 bindProfile = function(){
   _bp5();
   const hb = $('#helpBtn'); if (hb) hb.onclick = helpSheet;
+  $$('[data-topic]').forEach(b=>b.onclick=()=>{spOpen(false);spEnter(SP.root[2][+b.dataset.topic],true);spRender()});
   const m = $('#profMore'), b = $('#profBack');
 $$('[data-area]').forEach(btn=>btn.onclick=()=>{profTab=btn.dataset.area;render();$('#main').scrollTop=0;$('.sections [aria-pressed="true"]')?.focus({preventScroll:true})});
   if (b) b.onclick = () => { profTab = 'main'; render(); $('#main').scrollTop = 0; };
@@ -4952,8 +5042,10 @@ renderAuth = function(){
 supportCardHtml = function(){
   const mine = tickets.filter(t => t.userId === me.id).sort((a, b) => b.created - a.created);
   return `<div class="setcard" data-support="1"><h3>Помощь и поддержка</h3>
-    <p class="muted" style="font-size:13px">Нажмите «Написать в поддержку»: чат сразу подскажет решение (вход, пароль, загрузка музыки, плеер и другое). Если ответа не найдётся, сможете отправить сообщение Команде. Его увидят только люди с ролью «Команда».</p>
-    <div class="actions" style="margin:0"><button class="btn" id="helpBtn">${ic('edit')} Написать в поддержку</button><button class="btn ghost" id="newTixP">${ic('plus')} Идея или вопрос</button></div>
+    <p class="muted">Выберите тему, чтобы сразу открыть подсказки.</p>
+    <div class="helpTopics">${[[0,'Вход и пароль'],[4,'Загрузка музыки'],[5,'Плеер и звук'],[3,'Аватар'],[6,'Плейлисты'],[10,'Работа сайта']].map(([i,n])=>`<button data-topic="${i}">${n}<span aria-hidden="true">›</span></button>`).join('')}</div>
+    <div class="actions"><button class="btn" id="newTixP">${ic('edit')} Написать команде</button><button class="btn ghost" id="helpBtn">Чат с помощником</button></div>
+    <p class="muted">Вопросы и идеи можно отправить напрямую команде. Ответы появятся ниже.</p>
     ${mine.length ? `<div class="adm-h" style="margin-top:16px">Мои обращения</div>${mine.slice(0, 10).map(t => tixHtml(t, false)).join('')}` : ''}</div>`;
 };
 function storageInfo(run){
