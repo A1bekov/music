@@ -970,6 +970,52 @@ html body .flyrics.intro:not(.sync) .ln{transition:none!important;animation:lnRi
 body.is-guest #loginTop{display:inline-flex}
 body.is-guest #topAvatar,body.is-guest #topMore,body.is-guest .side-title,body.is-guest #sideList{display:none!important}
 </style>
+<link rel="stylesheet" href="alpine.css">
+<style>
+body{--scene:var(--mesh);--tint:rgba(246,249,255,.68);--surface:rgba(248,251,255,.68);--edge:#ffffffba;--veil:rgba(238,245,255,.73)}
+:root[data-mode=dark] body{--tint:rgba(4,14,32,.53);--surface:rgba(15,28,50,.62);--edge:#d7eaff57;--veil:rgba(6,15,32,.61);--muted:#ced9ec}
+body[data-scene]:not([data-scene=auto]){background:linear-gradient(var(--tint),var(--tint)),var(--scene) center/cover fixed,var(--bg)}
+body:not([data-scene=auto]) .glass-container{display:none!important}
+body .app{--rim:inset 0 1px 1px #ffffff80,inset 0 -1px 1px #aacbff30,0 10px 32px #020c211c}
+body .app :is(.sidebar,.player,.setcard,.quickFind,.feature,.sections button,.stat),body #mini{
+ background:linear-gradient(135deg,#ffffff17,transparent 46%,#c8dfff0a),var(--surface)!important;
+ border:1px solid var(--edge)!important;box-shadow:var(--rim)!important;
+ -webkit-backdrop-filter:blur(25px) saturate(155%)!important;backdrop-filter:blur(25px) saturate(155%)!important}
+body .app .main{background:transparent!important;box-shadow:none!important;border:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.app .topbar{background:var(--veil)!important;backdrop-filter:blur(24px)!important;border-radius:24px}
+.quickFind{display:flex;gap:10px;align-items:center;min-height:42px;padding:0 16px;color:var(--text);border-radius:28px;overflow:hidden;white-space:nowrap}
+.quickFind svg{width:21px;height:21px;fill:currentColor;flex:none}
+.app .feature{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;padding:clamp(24px,4vw,62px);margin:14px 0 16px;color:white}
+.feature:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#061128e8,transparent 95%),var(--scene) center 57%/cover}
+.feature small{letter-spacing:.14em;text-transform:uppercase;font-weight:650}
+.feature h1{font-size:clamp(30px,4vw,66px);letter-spacing:-.045em;margin:12px 0 22px;overflow-wrap:anywhere;color:white}
+.feature .btn{color:#111a2b;background:white;padding:13px 26px}.feature .muted{color:#fff}
+.app .nav-item{min-height:44px;border-radius:22px}
+.app .nav-item.on,.app .sections button[aria-pressed=true]{background:var(--grad)!important;color:var(--on-a)!important}
+.app .nav-item.on svg{color:inherit}
+.app .card{padding:6px 6px 12px;background:transparent;min-width:0}.app .card .cover{border-radius:18px;box-shadow:0 7px 16px #06152b29,inset 0 0 0 1px var(--edge)}
+.app .card:hover{background:var(--surface)}
+.app .setcard,.stat{border-radius:22px}
+.sectionTitle,.sections{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:18px 0}
+.sectionTitle{justify-content:space-between}.sectionTitle h1{margin:0}
+.sections button{border-radius:24px;padding:10px 16px;min-height:44px;font-weight:600}
+.accountPage.settings :is(.prof,.pbanner){display:none}
+.accountPage>div[style*="max-width"],.accountPage #s4card{max-width:800px!important}
+.sceneGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 3px}
+.sceneGrid button{background-size:cover;background-position:center;min-height:104px;text-align:left;display:flex;align-items:flex-end;padding:12px;font-weight:700;color:white;border-radius:16px;box-shadow:inset 0 0 0 1px #fff5}
+.sceneGrid button[aria-pressed=true],#useWall[aria-pressed=true]{outline:3px solid var(--a1);outline-offset:3px}
+.app :focus-visible{outline:3px solid var(--text)!important;outline-offset:3px}
+.accountPage .actions{gap:10px;flex-wrap:wrap}.accountPage .btn,.accountPage .chk{min-height:44px}
+body:not(.frost) .bottomnav::after{display:none}body.frost :is(.feature,.card .cover,.sidebar){position:relative}
+body.frost :is(.feature,.card .cover,.sidebar)::after{content:'';pointer-events:none;position:absolute;top:-2px;left:-3px;width:min(65%,170px);height:22px;filter:drop-shadow(0 2px 2px #0a203d66);background:radial-gradient(ellipse at 15% 0,#fff 10%,#e1efff 47%,transparent 50%) 0 0/55% 100% no-repeat,radial-gradient(ellipse at 43% 0,#fff 20%,#dfebfc 54%,transparent 58%) 56% 0/46% 65% no-repeat,radial-gradient(ellipse at 48% 0,#fff 20%,#c5dcf8 54%,transparent 58%) right top/45% 40% no-repeat}
+body.frost .card:nth-child(even) .cover:after{transform:scaleX(-1);left:auto;right:0;height:15px}
+body #nyLights path{stroke:#19212a;stroke-width:1.7}
+body #nyLights i{background:radial-gradient(#fffef1 20%,var(--c) 65%,#cf7720);box-shadow:0 0 5px white,0 0 14px 5px var(--c),0 4px 24px 8px #ffb25345;animation:warmLight 3.4s ease-in-out infinite alternate;animation-delay:calc(-1 * var(--d))}
+@keyframes warmLight{from{opacity:.66}to{opacity:1;filter:brightness(1.3)}}
+@media(prefers-reduced-motion:reduce){body #nyLights i{animation:none}}
+@media(min-width:821px){body.ny .app{padding-top:26px}.app .content{padding:6px 12px 48px}.app .sidebar{overflow:auto}}
+@media(max-width:820px){.app .quickFind span{display:none}.app .quickFind{justify-content:center;padding:0 6px;min-width:32px;min-height:36px}.app .feature{border-radius:22px}.app .topbar{border-radius:0}.sections button{padding:9px 12px;font-size:14px}.sceneGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.sceneGrid button{min-height:84px}body.ny .topbar{padding-top:calc(21px + env(safe-area-inset-top,0px))}.accountPage .setcard{padding:14px}.accountPage .seg{flex-wrap:wrap}}
+</style>
 </head>
 <body>
 
@@ -1018,7 +1064,8 @@ body.is-guest #topAvatar,body.is-guest #topMore,body.is-guest .side-title,body.i
     <button class="nav-item" data-nav="charts"><svg><use href="#i-chart"/></svg>Чарты</button>
     <button class="nav-item" data-nav="playlists"><svg><use href="#i-lib"/></svg>Плейлисты</button>
     <button class="nav-item" data-nav="liked"><svg><use href="#i-heart"/></svg>Любимые</button>
-    <button class="nav-item" data-nav="profile"><svg><use href="#i-user"/></svg>Профиль и настройки</button>
+    <button class="nav-item" data-nav="profile"><svg><use href="#i-user"/></svg>Профиль</button>
+<button class="nav-item" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="fill:none"><path d="M2 6h5m5 0h10M2 18h10m5 0h5"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg>Настройки</button>
     <button class="nav-item" data-nav="admin" id="navAdmin" hidden><svg><use href="#i-shield"/></svg>Админ-панель<span class="badge" id="admBadge" hidden></span></button>
     <div class="side-title">Мои плейлисты <button id="addPlSide" title="Новый плейлист"><svg><use href="#i-plus"/></svg></button></div>
     <div class="side-list" id="sideList"></div>
@@ -1027,7 +1074,7 @@ body.is-guest #topAvatar,body.is-guest #topMore,body.is-guest .side-title,body.i
 
   <main class="main" id="main">
     <div class="topbar">
-      <div class="sp"></div>
+<button class="sp quickFind" data-nav="search" aria-label="Поиск"><svg><use href="#i-search"/></svg><span>Поиск треков и исполнителей</span></button>
       <button class="icon-btn" id="modeBtn" title="Светлая или тёмная тема" aria-label="Сменить тему"><svg><use href="#i-moon"/></svg></button>
       <button class="btn" id="uploadTop"><svg><use href="#i-up"/></svg><span class="hide-m">Загрузить</span></button>
       <button class="btn" id="loginTop"><svg><use href="#i-user"/></svg><span>Войти</span></button>
@@ -1478,13 +1525,13 @@ function render(){
 
   if (view === 'home'){
     curList = sorted.map(t => t.id);
-    html = `<h1 style="padding-top:14px">${greeting()}, ${esc(profile.name)}</h1>
-      ${tracks.length ? '' : `<p class="muted" style="margin-top:6px">${canUpload() ? 'Загрузите свои первые треки' : 'В библиотеке пока нет музыки'}</p>`}`;
+    html = `<section class="feature"><small>A1bekovMusic</small><h1>${nyCfg().on?'Зимний вечер':greeting()+', '+esc(profile.name)}</h1>
+      ${tracks.length ? '' : `<p class="muted" style="margin-top:6px">${canUpload() ? 'Загрузите свои первые треки' : 'В библиотеке пока нет музыки'}</p>`}${tracks.length?'<button class="btn" id="playAll">'+ic('play')+' Слушать</button>':''}</section>`;
     html += maintNote() + guestBanner() + mySubsHtml() + s3Setup();
     if (!tracks.length) html += dropZone();
     else {
       const liked = tracks.filter(t => isLiked(t));
-      html += `<div class="actions"><button class="big-play" id="playAll">${ic('play')}</button><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>${canUpload() ? `<button class="btn ghost" id="addMore">${ic('plus')} Добавить треки</button><button class="btn ghost" id="newAlb">${ic('plus')} Создать плейлист</button>` : ''}</div>`;
+      html += `<div class="actions"><button class="btn ghost" id="shufAll">${ic('shuffle')} Вперемешку</button>${canUpload() ? `<button class="btn ghost" id="addMore">${ic('plus')} Добавить треки</button><button class="btn ghost" id="newAlb">${ic('plus')} Создать плейлист</button>` : ''}</div>`;
       html += s3HomeBlocks();
       if (playlists.length || liked.length){
         html += `<h2>Ваши подборки</h2><div class="grid">
@@ -1538,8 +1585,8 @@ function render(){
     html = chartsHtml();
   }
 
-  else if (view === 'profile'){
-    html = profileHtml();
+else if (view==='profile'||view==='settings'){
+const nav=sectionNav();html=nav+'<div class="accountPage '+view+'">'+profileHtml()+'</div>';
   }
 
   else if (view === 'admin'){
@@ -1688,7 +1735,7 @@ function bind(){
     drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
   }
   if (view === 'search') s3BindSearch();
-  if (view === 'profile') bindProfile();
+if(view==='profile'||view==='settings')bindProfile();
   if (view === 'admin') bindAdmin();
 }
 function bindRows(root){
@@ -1707,8 +1754,8 @@ function bindRows(root){
 /* ---------- navigation ---------- */
 let navPrev = { v: 'home', a: null };
 /* ---------- гостевой режим: слушать можно без входа; профиль, загрузка, любимые и плейлисты — после регистрации ---------- */
-const GUEST_VIEWS = ['profile', 'playlists', 'liked', 'pl', 'admin'];
-const GUEST_MSG = { profile: 'Профиль и настройки доступны после входа или регистрации', playlists: 'Плейлисты доступны после входа или регистрации', pl: 'Плейлисты доступны после входа или регистрации', liked: '«Любимые» доступны после входа или регистрации', admin: 'Войдите в аккаунт' };
+const GUEST_VIEWS = ['settings','profile', 'playlists', 'liked', 'pl', 'admin'];
+const GUEST_MSG = { settings:'Войдите, чтобы открыть настройки', profile: 'Профиль и настройки доступны после входа или регистрации', playlists: 'Плейлисты доступны после входа или регистрации', pl: 'Плейлисты доступны после входа или регистрации', liked: '«Любимые» доступны после входа или регистрации', admin: 'Войдите в аккаунт' };
 const isGuest = () => !!me && !!me.guest;
 const mkGuest = () => ({ id: 'guest', guest: true, login: '', name: 'Гость', avatar: '', role: 'user', likes: [], playlists: [], albums: [], created: Date.now() });
 function needAuth(msg, tab){ toast(msg || 'Войдите или зарегистрируйтесь, чтобы пользоваться этой функцией'); setTimeout(() => renderAuth(tab || 'reg'), 350); }
@@ -1731,7 +1778,7 @@ function parseRoute(){
   if (k === 'playlist' && a) return { v: 'album', a };
   if (k === 'user' && a) return { v: 'user', a };
   if (k === 'pl' && a) return { v: 'pl', a };
-  if (['home', 'search', 'liked', 'playlists', 'profile', 'admin', 'charts'].includes(k)) return { v: k, a: null };
+  if (['home', 'search', 'liked', 'playlists', 'settings','profile', 'admin', 'charts'].includes(k)) return { v: k, a: null };
   return { v: 'home', a: null };
 }
 function routeValid(r){
@@ -1752,7 +1799,7 @@ function applyRoute(){
   closeSheet(); $('#full').classList.remove('open');
   if (!routeValid(r)) return false;
   if (r.v === view && r.a === viewArg) return false;
-  view = r.v; viewArg = r.a; $('#main').scrollTop = 0; render(); return true;
+if(r.v!==view)profTab='main';  view = r.v; viewArg = r.a; $('#main').scrollTop = 0; render(); return true;
 }
 function onPop(){ if (!routeReady) return; popping = true; applyRoute(); syncHash(); setTimeout(() => { popping = false; }, 0); }
 window.addEventListener('popstate', onPop); window.addEventListener('hashchange', onPop);
@@ -2745,13 +2792,83 @@ function failMark(l){ const a = loadJ(LS_F, {}), f = a[l] || { n: 0 }; f.n++; if
 function failClear(l){ const a = loadJ(LS_F, {}); delete a[l]; localStorage.setItem(LS_F, JSON.stringify(a)); }
 
 /* ---------- тема оформления ---------- */
+const scenes = [
+ ['auto','Авто','linear-gradient(140deg,#97baff,#9075da,#345167)'],
+ ['alpine','Зимний вечер','var(--alpine)','#80caff'],
+ ['sea','Океан','radial-gradient(ellipse at 90% 0,#42d6cc,transparent 60%),linear-gradient(145deg,#081937,#136598 65%,#0c203d)','#5fe3ee'],
+ ['rose','Закат','radial-gradient(at 75% 45%,#ffa56d,transparent 48%),linear-gradient(155deg,#301136,#b74168,#321549)','#ff9e87'],
+ ['iris','Сияние','radial-gradient(at 20% 20%,#7876ed,transparent 60%),linear-gradient(35deg,#111632,#692973,#42a4bc)','#c6bcff'],
+ ['ink','Графит','linear-gradient(128deg,#454955,#16161e 60%,#383840)','#dedeee']
+];
+function wallKey(){return 'a1:background:'+me.id}
+function readWall(){try{return localStorage.getItem(wallKey())||''}catch{return ''}}
+function paintWall(t){
+ const b=document.body, id=t.scene||'auto';
+ const photo=id==='photo'&&me?readWall():'';
+ const scene=scenes.find(x=>x[0]===id&&id!=='auto')||(t.ny?.on?scenes[1]:scenes[0]);
+ b.dataset.scene=photo?'photo':scene[0];
+ b.style.setProperty('--scene',photo?'url("'+photo+'")':scene[0]==='auto'?'var(--mesh)':scene[2]);
+}
+function scenePicker(){
+ return '<h3>Фон и палитра</h3><div class="sceneGrid">'+scenes.map(([key,name,bg])=>
+ '<button data-scene-id="'+key+'" style="background-image:linear-gradient(transparent,#071127db),'+bg+'">'+name+'</button>').join('')+
+ '</div><div class="actions"><button class="btn ghost" id="ownWall">Выбрать фото</button><button class="btn ghost" id="useWall">Моё фото</button><button class="btn ghost" id="clearWall">Удалить фото</button></div><p class="muted">Фото хранится только в этом браузере. В режиме «Авто» фон меняется вместе с новогодней темой.</p>';
+}
+function bindScenes(upd){
+ const syncWall=()=>{
+  const id=curTheme().scene||'auto';
+  $$('[data-scene-id]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sceneId===id));
+  $('#useWall').hidden=$('#clearWall').hidden=!readWall();
+  $('#useWall').setAttribute('aria-pressed',id==='photo'&&!!readWall());
+ };
+ function choose(id){
+  const s=scenes.find(x=>x[0]===id);
+  if(id!=='auto') A1Mode.set('dark');
+  upd(s?.[3]?{scene:id,c1:s[3],c2:s[3],mode:'single'}:{scene:id});
+  syncWall();
+ }
+ $$('[data-scene-id]').forEach(b=>b.onclick=()=>choose(b.dataset.sceneId));
+ $('#useWall').onclick=()=>choose('photo');
+ $('#clearWall').onclick=()=>{
+  try{localStorage.removeItem(wallKey())}catch{return toast('Не удалось удалить фото')}
+  if(curTheme().scene==='photo')choose('auto');else syncWall();
+ };
+ $('#ownWall').onclick=()=>{
+  const input=document.createElement('input'), user=me, button=$('#ownWall');
+  input.type='file';input.accept='image/jpeg,image/png,image/webp';
+  input.onchange=async()=>{
+   const f=input.files[0];if(!f)return;
+   const url=URL.createObjectURL(f);
+   try{
+    const im=new Image();im.src=url;await im.decode();
+    const c=document.createElement('canvas'), scale=Math.min(1,1920/Math.max(im.width,im.height));
+    c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const jpg=c.toDataURL('image/jpeg',.82);
+    if(!jpg.startsWith('data:image/jpeg;'))throw Error();
+    if(user!==me||!button.isConnected)return;
+    localStorage.setItem(wallKey(),jpg);choose('photo');
+   }catch{toastErr('Не удалось сохранить фон. Попробуйте другое фото или освободите место в браузере.')}
+   finally{URL.revokeObjectURL(url)}
+  };input.click();
+ };
+ syncWall();
+}
+const personalTabs=['edit','about','role'];
+function sectionNav(){
+ const settings=view==='settings';
+ const items=PTABS.filter(([k])=>personalTabs.includes(k)!==settings);
+ if(!items.some(([k])=>k===profTab))profTab=settings?'theme':'main';
+ if(!settings)items.unshift(['main','Обзор']);
+ return '<div class="sectionTitle"><h1>'+(settings?'Настройки':'Профиль')+'</h1><button class="btn ghost" data-nav="'+(settings?'profile':'settings')+'">'+(settings?'Профиль':'Настройки')+'</button></div><nav class="sections">'+items.map(([k,label])=>'<button data-area="'+k+'" aria-pressed="'+(profTab===k)+'">'+esc(label)+'</button>').join('')+'</nav>';
+}
 const THEME_DEF = { mode: 'grad', c1: '#0a84ff', c2: '#5e5ce6', angle: 135 };
-const NY_DEF = { on: false, snow: true, hat: true, lights: true };
+const NY_DEF = { on: false, snow: true, frost:true, hat: true, lights: true };
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); const n = parseInt(m ? m[1] : 'd8d8d8', 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 function applyTheme(th){
   const t = Object.assign({}, THEME_DEF, th || {}), r = document.documentElement.style;
   const ny = Object.assign({}, NY_DEF, t.ny);
-  applyNY(ny);
+  applyNY(ny); paintWall(t);
   const c2 = t.mode === 'grad' ? t.c2 : t.c1;
   const a = hexRgb(t.c1), b = hexRgb(c2), mid = a.map((v, i) => Math.round((v + b[i]) / 2));
   const lum = (0.299 * mid[0] + 0.587 * mid[1] + 0.114 * mid[2]) / 255;
@@ -2830,7 +2947,7 @@ function openPolicy(){
   <h4>4. Передача третьим лицам</h4>
   <ul><li>Данные не передаются третьим лицам, кроме поставщика хостинга и базы данных, который хранит их по нашему поручению.</li></ul>
   <h4>5. Ваши права</h4>
-  <ul><li>Вы можете в любой момент изменить или удалить контакты и пароль в разделе «Профиль и настройки».</li><li>Вы можете удалить аккаунт — все связанные с ним данные будут стёрты.</li><li>Согласие можно отозвать, удалив контакты или аккаунт.</li></ul>
+  <ul><li>Вы можете в любой момент изменить или удалить контакты и пароль в разделе «Настройки».</li><li>Вы можете удалить аккаунт — все связанные с ним данные будут стёрты.</li><li>Согласие можно отозвать, удалив контакты или аккаунт.</li></ul>
   <h4>6. Хранение</h4>
   <ul><li>Аккаунты, плейлисты и загруженная музыка хранятся в облачной базе данных (Supabase). Доступ к данным ограничен правилами безопасности. Пароли в открытом виде не хранятся.</li></ul>
   <div class="row-btns"><button class="btn" id="polClose">Понятно</button></div>`;
@@ -3001,8 +3118,8 @@ function profileHtml(){
         <p class="muted" style="font-size:12px;margin:8px 0 12px">Почта скрыта: видны только последние 2 символа.${me.consent ? ` Согласие с политикой: ${dt(me.consent.at)}.` : ''}</p>
         <button class="btn ghost" id="editContacts">${ic('edit')} Изменить почту</button></div>
       <div class="setcard"><h3>Пароль</h3><button class="btn ghost" id="editPw">${ic('edit')} Сменить пароль</button></div>
-      ${window.fcMotionCardHtml ? fcMotionCardHtml() : ''}
-      ${themeCardHtml()}
+${themeCardHtml()}
+${window.fcMotionCardHtml ? fcMotionCardHtml() : ''}
       ${supportCardHtml()}
       <div class="setcard"><h3>Роль «Исполнитель» и загрузка музыки</h3>${up}</div>
       <div class="setcard"><h3>Данные и конфиденциальность</h3>
@@ -3165,13 +3282,13 @@ const PRESETS = [
 const curTheme = () => Object.assign({}, THEME_DEF, (me && me.theme) || {});
 function themeCardHtml(){
   const t = curTheme(), g = t.mode === 'grad';
-  return `<div class="setcard"><h3>Оформление</h3>
+return `<div class="setcard">${scenePicker()}<h3>Оформление</h3>
     <p class="muted" style="font-size:13px">Выберите цвет приложения: один цвет или градиент. Цвет влияет на кнопки, ползунки и свечение при наведении.</p>
     <div class="field modeseg"><label>Вид</label><div class="seg" id="modeSeg">${[['light', 'Светлая'], ['dark', 'Тёмная'], ['auto', 'Как в системе']].map(m => `<button data-vm="${m[0]}" class="${A1Mode.get() === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div></div>
      <div class="nybox"><h4>🎄 Новогодняя тема</h4>
-      <p class="muted" style="font-size:13px">Снег, шапка на аватарке, гирлянда и праздничные цвета (красный и зелёный). При включении ставятся красный и зелёный цвета — их можно поменять ниже. ${nyLine()}</p>
+<p class="muted">Включите зимнее оформление и выберите украшения.</p>
       <div class="seg" id="nySeg"><button data-ny="0" class="${nyCfg().on ? '' : 'on'}">Выкл</button><button data-ny="1" class="${nyCfg().on ? 'on' : ''}">Вкл</button></div>
-      <div id="nyOpts" ${nyCfg().on ? '' : 'hidden'}>${[['snow', 'Снег'], ['hat', 'Шапка на аватарке'], ['lights', 'Гирлянда']].map(o => `<label class="chk"><input type="checkbox" data-nyo="${o[0]}" ${nyCfg()[o[0]] ? 'checked' : ''}><span>${o[1]}</span></label>`).join('')}</div></div>
+      <div id="nyOpts" ${nyCfg().on ? '' : 'hidden'}>${[['snow', 'Снег'], ['frost','Снег на панелях'], ['hat', 'Шапка на аватарке'], ['lights', 'Гирлянда']].map(o => `<label class="chk"><input type="checkbox" data-nyo="${o[0]}" ${nyCfg()[o[0]] ? 'checked' : ''}><span>${o[1]}</span></label>`).join('')}</div></div>
      <div class="thprev" id="thPrev"></div>
     <div class="seg" id="thMode"><button data-m="single" class="${g ? '' : 'on'}">Один цвет</button><button data-m="grad" class="${g ? 'on' : ''}">Градиент</button></div>
     <div class="swrow" id="thSw">${PRESETS.map((p, i) => `<button class="sw" title="${p.n}" data-p="${i}" style="background:${p.m === 'grad' ? `linear-gradient(135deg,${p.c1},${p.c2})` : p.c1}"></button>`).join('')}</div>
@@ -3194,14 +3311,15 @@ function nySnowOn(on){
   const cv = document.createElement('canvas'); cv.id = 'nySnow'; document.body.appendChild(cv);
   const g = cv.getContext('2d'), N = innerWidth < 600 ? 55 : 110; let W, H; const fl = [];
   const rs = () => { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); };
-  const mk = top => ({ x: Math.random() * W, y: top ? -8 : Math.random() * H, r: 1 + Math.random() * 2.8, v: .4 + Math.random() * 1.1, ph: Math.random() * 6.28, dr: .3 + Math.random() * .7 });
+  const mk = top => ({ x: Math.random() * W, y: top ? -8 : Math.random() * H, r: .5 + Math.random() ** 2 * 2.6, v: .4 + Math.random() * 1.1, ph: Math.random() * 6.28, dr: .3 + Math.random() * .7 });
   rs(); for (let i = 0; i < N; i++) fl.push(mk(false));
   nySnow = { cv, rs, raf: 0 }; addEventListener('resize', rs);
-  const tick = t => {
+let last=0;  const tick = t => {
     nySnow.raf = requestAnimationFrame(tick); if (document.hidden) return;
     g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.93)'; g.shadowColor = 'rgba(110,150,220,.6)'; g.shadowBlur = 3;
+const dt=Math.min(2,(t-last)/16.67);last=t;
     for (const f of fl){
-      f.y += f.v; f.x += Math.sin(t / 1200 + f.ph) * f.dr; if (f.y > H + 8) Object.assign(f, mk(true));
+      f.y += dt*(.25+f.r*.32+f.v*.18); f.x += dt*(Math.sin(t/3600)*.44+Math.sin(t / 1200 + f.ph) * f.dr);g.globalAlpha=.3+f.r*.16; if (f.y > H + 8) Object.assign(f, mk(true));
       if (f.x > W + 8) f.x = -8; else if (f.x < -8) f.x = W + 8;
       g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); g.fill();
     }
@@ -3212,7 +3330,7 @@ function nyLightsOn(on){
   let el = $('#nyLights');
   if (!on){ if (el) el.remove(); return; }
   if (el) return;
-  const n = 14, w = 100 / n, cols = ['#ff4d5a', '#ffd84d', '#4dd37b', '#59a6ff', '#ff8fd0'];
+const n=Math.max(6,Math.round(innerWidth/68)),w=100/n,cols=['#ffbb53','#ffe0a6','#ffa642','#ffd682','#ffcd77'];
   let d = 'M0 2'; for (let i = 0; i < n; i++) d += ` Q${(i + .5) * w} 11 ${(i + 1) * w} 2`;
   el = document.createElement('div'); el.id = 'nyLights';
   el.innerHTML = `<svg viewBox="0 0 100 14" preserveAspectRatio="none"><path d="${d}"/></svg>` +
@@ -3222,7 +3340,7 @@ function nyLightsOn(on){
 function applyNY(c){
   const b = document.body; if (!b) return;
   b.classList.toggle('ny', !!c.on); b.classList.toggle('ny-hat', !!(c.on && c.hat));
-  nySnowOn(!!(c.on && c.snow)); nyLightsOn(!!(c.on && c.lights));
+b.classList.toggle('frost',!!(c.on&&c.frost));  nySnowOn(!!(c.on && c.snow && !matchMedia('(prefers-reduced-motion: reduce)').matches)); nyLightsOn(!!(c.on && c.lights));
 }
 let thSaveT = 0;
 function bindTheme(){
@@ -3238,6 +3356,7 @@ function bindTheme(){
     $('#thC1').value = t.c1; $('#thC2').value = t.c2; $('#thAng').value = t.angle; $('#thAV').textContent = t.angle;
     $('#thAng').style.setProperty('--p', t.angle / 3.6 + '%');
   };
+bindScenes(upd);
   $('#thMode').querySelectorAll('button').forEach(b => b.onclick = () => upd({ mode: b.dataset.m }));
   $('#thSw').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = PRESETS[b.dataset.p]; upd({ mode: p.m, c1: p.c1, c2: p.c2 || curTheme().c2 }); });
   $('#thC1').oninput = e => upd({ c1: e.target.value });
@@ -3245,16 +3364,16 @@ function bindTheme(){
   $('#thAng').oninput = e => upd({ angle: +e.target.value });
   $('#nySeg').querySelectorAll('button').forEach(b => b.onclick = () => {
     const on = b.dataset.ny === '1', cur = curTheme(), cfg = nyCfg();
-    if (on && !cfg.on){
-      upd({ ny: Object.assign(cfg, { on, prev: { mode: cur.mode, c1: cur.c1, c2: cur.c2, angle: cur.angle } }), mode: 'grad', c1: '#e5383b', c2: '#2a9d5c', angle: 135 });
+if(on&&!cfg.on){if(!cur.scene||cur.scene==='auto'){cfg.lastMode=A1Mode.get();A1Mode.set('dark');}upd({ny:{...cfg,on}});
+
     } else if (!on && cfg.on){
-      const pv = cfg.prev, ny = Object.assign(cfg, { on }); delete ny.prev;
+      if(cfg.lastMode&&(!cur.scene||cur.scene==="auto"))A1Mode.set(cfg.lastMode);delete cfg.lastMode;const pv = cfg.prev, ny = Object.assign(cfg, { on }); delete ny.prev;
       upd(pv ? Object.assign({ ny }, pv) : { ny });
     } else upd({ ny: Object.assign(cfg, { on }) });
     $('#nySeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#nyOpts').hidden = !on; if (on) toast(nyLine());
   });
   $('#nyOpts').querySelectorAll('[data-nyo]').forEach(i => i.onchange = () => upd({ ny: Object.assign(nyCfg(), { [i.dataset.nyo]: i.checked }) }));
-  $('#thReset').onclick = () => { me.theme = null; applyTheme(null); saveUsers(); sync(); toast('Оформление сброшено'); };
+  $('#thReset').onclick = () => { me.theme = null; applyTheme(null); saveUsers(); render(); toast('Оформление сброшено'); };
 }
 
 /* ---------- роли, блокировка ---------- */
@@ -4387,7 +4506,7 @@ let profTab = 'main';
 const PTABS = [['edit', 'Редактировать профиль', 'edit'], ['about', 'О себе, фон и статистика', 'user'], ['account', 'Аккаунт и безопасность', 'shield'],
   ['theme', 'Оформление и темы', 'list'], ['support', 'Поддержка', 'list'], ['role', 'Исполнитель и загрузки', 'up'], ['privacy', 'Конфиденциальность и документы', 'shield']];
 const _go5 = go;
-go = function(v, arg){ if (v === 'profile' && view !== 'profile') profTab = 'main'; return _go5.apply(this, arguments); };
+go = function(v, arg){ if ((v==='profile'||v==='settings')&&v!==view) profTab = 'main'; return _go5.apply(this, arguments); };
 const _ph5 = profileHtml;
 profileHtml = function(){
   const root = document.createElement('div'); root.innerHTML = _ph5();
@@ -4396,7 +4515,7 @@ profileHtml = function(){
   [...root.children].forEach(el => {
     if (el.classList.contains('prof')){
       const tl = (PTABS.find(x => x[0] === profTab) || [])[1];
-      el.insertAdjacentHTML('afterend', `<div class="actions psec-sub${profTab === 'main' ? ' psec-off' : ''}" data-sec="sub" style="align-items:center"><button class="btn ghost" id="profBack">‹ Назад</button><h2 style="margin:0">${esc(tl || '')}</h2></div>`);
+
     } else if (el.classList.contains('stats')){ mark(el, 'main'); el.insertAdjacentHTML('afterend', `<div data-sec="main"${vis('main') ? '' : ' class="psec-off"'}>${badgesHtml4(me)}</div>`); }
     else if (el.id === 's4card') mark(el, 'about');
     else if (el.tagName === 'H2' || el.classList.contains('trk2')) mark(el, 'main');
@@ -4405,7 +4524,7 @@ profileHtml = function(){
       [...el.children].forEach(c => {
         if (c.tagName === 'H2'){ after = true; c.remove(); return; }
         let k = 'edit';
-        if (after){ const t = c.textContent.slice(0, 70); k = /[Пп]оддерж|Помощь и/.test(t) ? 'support' : /Почта|Пароль/.test(t) ? 'account' : /Тем|Оформл|Цвет|Стиль/.test(t) ? 'theme' : /Поддерж|Обращен|Написать/.test(t) ? 'support' : /Исполнител/.test(t) ? 'role' : 'privacy'; }
+        if (after){ if(c.querySelector("#thPrev,#fcCenterSeg"))k="theme";else {const t = c.textContent.slice(0, 70); k = /[Пп]оддерж|Помощь и/.test(t) ? 'support' : /Почта|Пароль/.test(t) ? 'account' : /Тем|Оформл|Цвет|Стиль/.test(t) ? 'theme' : /Поддерж|Обращен|Написать/.test(t) ? 'support' : /Исполнител/.test(t) ? 'role' : 'privacy'; }}
         mark(c, k);
       });
     }
@@ -4417,7 +4536,7 @@ bindProfile = function(){
   _bp5();
   const hb = $('#helpBtn'); if (hb) hb.onclick = helpSheet;
   const m = $('#profMore'), b = $('#profBack');
-  if (m) m.onclick = () => menu('Профиль', PTABS.map(([k, label, icon]) => ({ label, icon, fn: () => { profTab = k; render(); $('#main').scrollTop = 0; } })));
+$$('[data-area]').forEach(btn=>btn.onclick=()=>{profTab=btn.dataset.area;render();$('#main').scrollTop=0;$('.sections [aria-pressed="true"]')?.focus({preventScroll:true})});
   if (b) b.onclick = () => { profTab = 'main'; render(); $('#main').scrollTop = 0; };
 };
 
@@ -4845,13 +4964,13 @@ function storageInfo(run){
 function profMenu(){
   if (!me) return;
   if (me.guest) return renderAuth('login');
-  menu('Профиль', PTABS.map(([k, label, icon]) => ({ label, icon, fn: () => { go('profile'); profTab = k; render(); $('#main').scrollTop = 0; } }))
+  menu('Профиль', PTABS.map(([k, label, icon]) => ({ label, icon, fn: () => { go(personalTabs.includes(k)?'profile':'settings'); profTab = k; render(); $('#main').scrollTop = 0; } }))
     .concat([{ label: 'Выйти из аккаунта', icon: 'logout', danger: true, fn: async () => { if (await askConfirm('Выйти из аккаунта?', 'Выйти', true)) logout(); } }]));
 }
 function topMore(){
   const av = $('#topAvatar'); if (!av || $('#topMore')) return;
-  av.insertAdjacentHTML('afterend', `<button class="icon-btn" id="topMore" title="Меню профиля" aria-label="Меню профиля">${ic('more')}</button>`);
-  $('#topMore').onclick = e => { e.stopPropagation(); profMenu(); };
+  av.insertAdjacentHTML('afterend', `<button class="icon-btn" id="topMore" title="Настройки" aria-label="Настройки"><span style='font-size:23px'>⚙</span></button>`);
+  $('#topMore').onclick = e => { e.stopPropagation(); go('settings'); };
 }
 const _r6 = render; render = function(){ const r = _r6.apply(this, arguments); topMore(); return r; };
 topMore();
@@ -5910,6 +6029,14 @@ const D=`Главная|Басты бет|Home
 Чарты|Чарттар|Charts
 Любимые|Таңдаулылар|Liked
 Профиль и настройки|Профиль және баптаулар|Profile and settings
+Настройки|Баптаулар|Settings
+Обзор|Шолу|Overview
+Фон и палитра|Фон және түстер|Background and palette
+Выбрать фото|Фото таңдау|Choose photo
+Удалить фото|Фотоны жою|Remove photo
+Моё фото|Менің фотом|My photo
+Зимний вечер|Қысқы кеш|Winter evening
+Снег на панелях|Панельдердегі қар|Snow on panels
 Мои плейлисты|Менің тізімдерім|My playlists
 Обзор|Шолу|Overview
 Заявки|Өтінімдер|Applications
