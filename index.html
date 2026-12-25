@@ -672,7 +672,7 @@ body.adm-mode .adm-banner b,body.adm-mode .adm-tile b{color:var(--text)}
 #nyLights i{position:absolute;top:6px;width:7px;height:10px;margin-left:-3px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 1px 3px rgba(0,0,0,.35)}
 body.ny-hat #topAvatar,body.ny-hat #profAvatar,body.ny-hat .logo i{position:relative;overflow:visible}
 body.ny-hat #topAvatar:not([class*="fr-"])::before,body.ny-hat #profAvatar:not([class*="fr-"])::before,body.ny-hat .logo i::before{content:'';position:absolute;width:72%;height:63%;left:14%;top:-46%;rotate:9deg;pointer-events:none;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M6 44C8 22 24 6 46 8c-6 6-4 14-2 20 3 6 8 10 14 16z' fill='%23e5383b'/%3E%3Cpath d='M30 12c10 4 18 14 28 32-8-4-16-6-24-6 2-10 0-18-4-26z' fill='%23a61e24' opacity='.5'/%3E%3Cpath d='M5 44c15-8 37-8 54 0l-2 9C40 46 22 46 7 53z' fill='%23fff'/%3E%3Ccircle cx='47' cy='9' r='7' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
-body.ny .bottomnav::after{content:'';position:absolute;left:20px;right:20px;top:-5px;height:8px;pointer-events:none;background:radial-gradient(circle at 50% 100%,#fff 5px,transparent 6px) 0 0/16px 8px repeat-x;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+
 .nybox{border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}.nybox h4{margin:0 0 4px}#nyOpts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
 
 /* ---------- чужие профили ---------- */
@@ -1075,6 +1075,25 @@ body:is([data-scene=photo],[data-scene=alpine]) .content>.actions .ghost{color:w
 body:is([data-scene=photo],[data-scene=alpine]) .accountPage.profile>div:has(>.field[data-sec="edit"]:not(.psec-off)){background:var(--surface);backdrop-filter:blur(16px);border-radius:22px;padding:16px}
 .accountPage.profile .studio{scroll-margin-bottom:120px;margin-bottom:60px}
 @media(max-width:600px){.accountPage.profile .studio{margin-inline:-12px}.studio .fitStage{padding:30px 14px 16px}.accountPage.profile .fitGroups{gap:2px}}
+</style>
+<style>
+@media(max-width:820px){
+  #bottomnav{--dock:rgba(19,32,54,.68);--pill:rgba(190,214,255,.16);--ink:#f2f6ff;--idle:#ced8e8;
+    isolation:isolate;box-shadow:0 5px 18px #030e2126!important}
+  :root[data-mode=light] #bottomnav{--dock:rgba(246,249,255,.8);--pill:rgba(47,73,124,.12);--ink:#142747;--idle:#485467}
+  #bottomnav::before{background:var(--dock)!important;box-shadow:inset 0 0 0 1px #c9dcf338!important;
+    -webkit-backdrop-filter:blur(22px) saturate(118%)!important;backdrop-filter:blur(22px) saturate(118%)!important}
+  #bottomnav::after,#bottomnav .bn-lens::before,#bottomnav .bn-lens::after{content:none!important}
+  #bottomnav .bn-lens{background:var(--pill)!important;scale:1!important;box-shadow:none!important;filter:none!important;
+    border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;z-index:0;transition:translate .24s ease,width .2s ease,opacity .16s}
+  #bottomnav.drag .bn-lens{transition:none}
+  #bottomnav button{min-width:0;flex:1 1 0;z-index:1;color:var(--idle);letter-spacing:0;white-space:nowrap;font-size:clamp(9px,2.66vw,11px)}
+  #bottomnav.has-lens button:is(.on,.hot){color:var(--ink)!important;transform:none;font-weight:700}
+  #bottomnav.has-lens button svg{opacity:1!important;color:inherit!important;filter:none!important}
+  #bottomnav button.adm{color:var(--idle)}
+  body #mini{box-shadow:0 4px 16px #07152622!important;border-color:#b7c8e43d!important;backdrop-filter:blur(20px) saturate(115%)!important}
+}
+@media(prefers-reduced-motion:reduce){#bottomnav .bn-lens{transition:none!important}}
 </style>
 </head>
 <body>
@@ -1963,20 +1982,20 @@ $$('[data-nav]').forEach(b => b.onclick = () => go(b.dataset.nav));
   nav.prepend(lens); nav.classList.add('has-lens');
   const tabs = () => [...nav.querySelectorAll('button[data-nav]')].filter(b => b.offsetWidth > 0);
   let drag = null, suppress = false, first = true;
-  const mag = document.createElement('div'); mag.className = 'bn-mag'; mag.setAttribute('aria-hidden', 'true'); lens.appendChild(mag);
-  const rebuildMag = () => {
-    mag.style.width = nav.clientWidth + 'px'; mag.style.height = nav.clientHeight + 'px';
-    mag.innerHTML = '';
-    tabs().forEach(b => {
-      const c = b.cloneNode(true); c.classList.remove('on', 'hot'); c.removeAttribute('id'); c.removeAttribute('data-nav');
-      c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); mag.appendChild(c);
-    });
-  };
+
+
+
+
+
+
+
+
+
   const sync = () => {
     if (drag && drag.moving) return;
     const t = tabs(), on = t.find(b => b.classList.contains('on'));
     if (!on){ lens.style.opacity = '0'; return; }
-    rebuildMag();
+
     if (first){ lens.style.transition = 'none'; }
     lens.style.setProperty('--w', on.offsetWidth + 'px'); lens.style.setProperty('--x', on.offsetLeft + 'px'); lens.style.opacity = '1';
     if (first){ first = false; requestAnimationFrame(() => requestAnimationFrame(() => { lens.style.transition = ''; })); }
@@ -2352,8 +2371,9 @@ function fadePause(){
 /* --- звук: эквалайзер, выравнивание громкости, визуализатор (Web Audio) --- */
 const EQ_F = [60, 230, 910, 3600, 14000], EQ_N = ['60 Гц', '230 Гц', '910 Гц', '3,6 кГц', '14 кГц'];
 const EQ_PRE = { flat: ['Плоский', [0, 0, 0, 0, 0]], bass: ['Бас', [7, 4, 0, -1, -1]], vocal: ['Голос', [-2, 0, 3, 3, 1]], treble: ['Высокие', [-1, -1, 0, 4, 6]], rock: ['Рок', [4, 2, -2, 2, 4]] };
-const fx = Object.assign({ eq: false, preset: 'flat', bands: [0, 0, 0, 0, 0], norm: false, vis: false, kara: false, keepC: 0 }, lsGet('a1_fx', {}));
+const fx = Object.assign({ eq: false, preset: 'flat', bands: [0, 0, 0, 0, 0], norm: false, vis: false, kara: false, keepC: 25, echoCut: 65 }, lsGet('a1_fx', {}));
 fx.kara = false;      // минусовка после перезагрузки страницы всегда выключена
+if(!fx.maskVersion){if(!fx.keepC)fx.keepC=25;fx.maskVersion=1}
 const saveFx = () => lsSet('a1_fx', fx);
 const AE = { ctx: null, filters: [], comp: null, makeup: null, an: null, ready: false, failed: false, busy: false, entry: null, dry: null, wet: null, anM: null, anS: null, mono: false };
 const needEngine = () => fx.eq || fx.norm || fx.vis || fx.kara;
@@ -2364,8 +2384,112 @@ function loadProbe(){
     audio.addEventListener('canplay', ok); audio.addEventListener('error', bad); to = setTimeout(bad, 10000);
   });
 }
-/* настройка минусовки: f1/f2 — границы «голосовой» полосы (Гц); low/mid/high — громкость низов, середины и верхов */
-const KARA = { f1: 130, f2: 9000, low: 1.3, mid: 1, high: .8, cut: -24, cutF: 1000, cutQ: .4 };   // cut: срез остатка голоса/эха в середине, дБ (-24 — почти полностью; 0 — выключить)
+// Fallback for browsers without AudioWorklet.
+const KARA = { f1: 165, f2: 7200, low: 1, mid: .72, high: 1, cut: -2, cutF: 1500, cutQ: .85 };
+const maskCode = `// Stereo spectral mask. 75% overlap, square-root Hann analysis and synthesis.
+class VocalMask extends AudioWorkletProcessor {
+  constructor(){
+    super();
+    const N=1024, vec=()=>new Float32Array(N);
+    this.inL=vec(); this.inR=vec(); this.outL=vec(); this.outR=vec();
+    this.m=vec(); this.mi=vec(); this.s=vec(); this.si=vec();
+    this.win=vec(); this.cos=vec(); this.sin=vec(); this.rev=new Uint16Array(N);
+    this.tail=vec(); this.avg=vec(); this.mask=vec(); this.band=vec();
+    this.decay=Math.exp(-256/(sampleRate*.17));
+    for(let i=0;i<N;i++){
+      this.win[i]=Math.sin(Math.PI*i/N);
+      this.cos[i]=Math.cos(2*Math.PI*i/N); this.sin[i]=Math.sin(2*Math.PI*i/N);
+      this.rev[i]=(this.rev[i>>1]>>1)|((i&1)<<9);
+      const hz=i*sampleRate/N;
+      this.band[i]=Math.max(0,Math.min(1,(hz-110)/155,(9200-hz)/4100));
+    }
+    this.pos=0; this.enabled=false;this.keep=.23;this.echo=.56;
+    this.port.onmessage=({data})=>{
+      this.keep=data.keep; this.echo=data.echo;
+      if(data.enabled&&!this.enabled){
+        this.inL.fill(0);this.inR.fill(0);this.outL.fill(0);this.outR.fill(0);
+        this.mask.fill(0);this.tail.fill(0);this.avg.fill(0);this.pos=0;
+      }
+      this.enabled=data.enabled;
+    };
+  }
+  fft(x,y,inv){
+    for(let i=0;i<1024;i++){
+      const j=this.rev[i]; if(j<=i)continue;
+      const a=x[i],b=y[i]; x[i]=x[j];y[i]=y[j];x[j]=a;y[j]=b;
+    }
+    for(let h=1;h<1024;h*=2){
+      const step=512/h;
+      for(let i=0;i<1024;i+=2*h)for(let j=i,k=0;j<i+h;j++,k+=step){
+        const c=this.cos[k],s=inv?this.sin[k]:-this.sin[k],q=j+h;
+        const a=x[q]*c-y[q]*s,b=x[q]*s+y[q]*c;
+        x[q]=x[j]-a;y[q]=y[j]-b;x[j]+=a;y[j]+=b;
+      }
+    }
+  }
+  frame(){
+    const {m,mi,s,si,win,pos}=this;
+    for(let i=0;i<1024;i++){
+      const j=(pos+i)&1023,l=this.inL[j],r=this.inR[j];
+      m[i]=(l+r)*.5*win[i];s[i]=(l-r)*.5*win[i];mi[i]=si[i]=0;
+    }
+    this.fft(m,mi,false);this.fft(s,si,false);
+    for(let i=0;i<=512;i++){
+      const center=m[i]*m[i]+mi[i]*mi[i],edge=s[i]*s[i]+si[i]*si[i];
+      const power=center+edge+1e-12;
+      const focus=Math.max(0,(center-2.8*edge)/power);
+      const onset=Math.max(0,1-3*this.avg[i]/power);
+      this.avg[i]+=.16*(power-this.avg[i]);
+      const v=this.band[i]*focus*(1-.58*onset);
+      this.mask[i]+=(v-this.mask[i])*(v>this.mask[i] ? .76 : .42);
+      // Suppress diffuse, decaying energy following a strong central component.
+      const residual=Math.max(0,1-1.3*power/(this.tail[i]+1e-12))*(1-onset);
+      this.tail[i]=Math.max(center*v,this.tail[i]*this.decay);
+      const tailGain=1-this.echo*.86*residual*this.band[i];
+      const midGain=(1-this.mask[i]*(1-this.keep))*tailGain;
+      m[i]*=midGain; mi[i]*=midGain;s[i]*=tailGain;si[i]*=tailGain;
+      if(i&&i<512){m[1024-i]=m[i];mi[1024-i]=-mi[i];s[1024-i]=s[i];si[1024-i]=-si[i]}
+    }
+    this.fft(m,mi,true);this.fft(s,si,true);
+    for(let i=0;i<1024;i++){
+      const j=(pos+i)&1023,w=win[i]/2048;
+      this.outL[j]+=(m[i]+s[i])*w;this.outR[j]+=(m[i]-s[i])*w;
+    }
+  }
+  process(inputs,outputs){
+    if(!this.enabled)return true;
+    const input=inputs[0],out=outputs[0];
+    for(let i=0;i<out[0].length;i++){
+      const j=this.pos;
+      out[0][i]=this.outL[j];out[1][i]=this.outR[j];
+      this.outL[j]=this.outR[j]=0;
+      this.inL[j]=input[0]?.[i]||0;this.inR[j]=input[1]?.[i]??this.inL[j];
+      this.pos=(j+1)&1023;if(!(this.pos&255))this.frame();
+    }
+    return true;
+  }
+}
+registerProcessor('a1-vocal-mask',VocalMask);`;
+async function installMask(c,up,lim,mix){
+  if(!c.audioWorklet||!window.AudioWorkletNode)return;
+  const url=URL.createObjectURL(new Blob([maskCode],{type:'text/javascript'}));
+  try{
+    await c.audioWorklet.addModule(url);
+    const node=new AudioWorkletNode(c,'a1-vocal-mask',{outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
+    up.connect(node);node.connect(lim);mix.disconnect(lim);AE.mask=node;
+    node.onprocessorerror=()=>{
+      node.disconnect();up.disconnect(node);AE.mask=null;mix.connect(lim);updateMask();
+      toast('Включена базовая минусовка');
+    };
+  }catch(e){console.warn('Basic karaoke mode',e)}
+  finally{URL.revokeObjectURL(url)}
+}
+function updateMask(){
+  const enabled=!!fx.kara&&!AE.mono;
+  if(AE.mask)AE.mask.port.postMessage({enabled,keep:fx.keepC/100,echo:fx.echoCut/100});
+  if(AE.keep)AE.keep.gain.setTargetAtTime(fx.keepC/100,AE.ctx.currentTime,.02);
+  const ctrl=$('#echoControl');if(ctrl)ctrl.hidden=!!AE.ready&&!AE.mask;
+}
 async function buildEngine(){
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC){ AE.failed = true; return; }
@@ -2394,7 +2518,7 @@ async function buildEngine(){
     [cp, cp2, cp3, cp4].forEach(b => b.Q.value = Math.SQRT1_2);
     const vcut = c.createBiquadFilter(); vcut.type = 'peaking'; vcut.frequency.value = KARA.cutF; vcut.Q.value = KARA.cutQ; vcut.gain.value = KARA.cut;
     mid.gain.value = .5; side.gain.value = .5; inv.gain.value = -1; mix.gain.value = 1;
-    gLow.gain.value = KARA.low; gSide.gain.value = KARA.mid * 2; gHigh.gain.value = KARA.high; gKeep.gain.value = (fx.keepC ?? 0) / 100 * 2;   // mid уже умножен на .5, поэтому ×2   // side уже умножен на .5, поэтому ×2
+    gLow.gain.value = KARA.low; gSide.gain.value = KARA.mid * 2; gHigh.gain.value = KARA.high; gKeep.gain.value = (fx.keepC ?? 0) / 100;   
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .003; lim.release.value = .1;
     AE.anM = c.createAnalyser(); AE.anS = c.createAnalyser(); AE.anM.fftSize = AE.anS.fftSize = 2048;
     src.connect(AE.dry); AE.dry.connect(AE.entry);
@@ -2406,6 +2530,7 @@ async function buildEngine(){
     up.connect(hh); hh.connect(hh2); hh2.connect(gHigh); gHigh.connect(mix);                                       // верха (тарелки, хэт, малый барабан): оригинал, стерео
     mix.connect(lim); lim.connect(AE.wet); AE.wet.connect(AE.entry);
     let n = AE.entry; [...AE.filters, AE.comp, AE.makeup, AE.an].forEach(x => { n.connect(x); n = x; }); n.connect(c.destination);
+    await installMask(c,up,lim,mix);
     AE.ready = true;
   } catch (e) { AE.failed = true; }
 }
@@ -2428,6 +2553,7 @@ let karaT = 0;
 function setKara(){
   if (!AE.dry) return;
   const on = fx.kara && !AE.mono, t = AE.ctx.currentTime;
+  updateMask();
   AE.dry.gain.setTargetAtTime(on ? 0 : 1, t, .03); AE.wet.gain.setTargetAtTime(on ? 1 : 0, t, .03);
 }
 function karaUI(){ ['#lKara', '#bKara'].forEach(i => { const e = $(i); if (e) e.classList.toggle('on', !!fx.kara && !AE.mono); }); const c = $('#fxKara'); if (c) c.checked = !!fx.kara; }
@@ -2450,7 +2576,7 @@ function karaWatch(){
 async function toggleKara(){
   if (!cur) return toast('Сначала включите трек');
   fx.kara = !fx.kara; saveFx(); await applyFx(); karaUI();
-  if (fx.kara && AE.ready) toast('Минусовка включена: голос убран');
+  if (fx.kara && AE.ready) toast(AE.mask?'Минусовка включена':'Базовая минусовка включена');
   else if (!fx.kara) toast('Минусовка выключена');
 }
 audio.addEventListener('loadstart', () => { if (AE.dry){ AE.mono = false; setKara(); karaUI(); } });
@@ -2488,9 +2614,13 @@ function openTune(page='play'){
     <div class="tunesec">Таймер сна</div>${chips([[0, 'Выкл'], [15, '15 мин'], [30, '30 мин'], [45, '45 мин'], [60, '60 мин'], ['end', 'До конца трека']], sleepEnd ? 'end' : sleepAt ? -1 : 0, 'data-sleep')}
     <div class="muted" style="font-size:12px;margin:-6px 0 6px;min-height:16px">${sleepEnd ? 'Остановится после этого трека' : sleepAt ? `Остановится примерно через ${left || 1} мин` : ''}</div>
   </section><section data-pane="sound"><div class="tunesec">Звук</div>
-    <label class="tg"><span>Минусовка — убрать голос<br><small class="muted" style="font-weight:500">работает на стереозаписях; бэк-вокал и эхо могут остаться</small></span><input type="checkbox" id="fxKara" ${fx.kara ? 'checked' : ''}></label>
+    <label class="tg"><span>Минусовка<br><small class="muted" style="font-weight:500">Ослабляет вокал в стереозаписях. Часть голоса может остаться.</small></span><input type="checkbox" id="fxKara" ${fx.kara ? 'checked' : ''}></label>
     <div class="eqrow"><span style="width:auto;flex:none;margin-right:8px">Оставить мелодии</span><input type="range" min="0" max="100" step="5" value="${fx.keepC ?? 0}" id="fxKeep"><span id="fxKeepV" style="width:44px;text-align:right">${fx.keepC ?? 0}%</span></div>
-    <small class="muted" style="display:block;margin:-4px 0 8px">0% — центр убран полностью (мелодии и голос пропадают вместе), больше — мелодии слышнее, но и голос тоже</small>
+    <small class="muted">Левее — тише голос, правее — больше инструментов в центре.</small>
+    <div id="echoControl" ${AE.ready&&!AE.mask?'hidden':''}>
+      <label class="eqrow"><span style="width:auto">Подавление эха</span><input type="range" min="0" max="100" step="5" id="fxEcho" value="${fx.echoCut}"><span id="echoValue">${fx.echoCut}%</span></label>
+      <small class="muted">Уменьшите, если инструменты обрываются слишком быстро.</small>
+    </div>
     <label class="tg"><span>Эквалайзер</span><input type="checkbox" id="fxEq" ${fx.eq ? 'checked' : ''}></label>
     <div id="eqBox" ${fx.eq ? '' : 'hidden'}>${chips(Object.entries(EQ_PRE).map(([k, v]) => [k, v[0]]), fx.preset, 'data-pre')}
       ${EQ_F.map((f, i) => `<div class="eqrow"><span>${EQ_N[i]}</span><input type="range" min="-12" max="12" step="1" value="${fx.bands[i]}" data-band="${i}"><span id="eqv${i}" style="width:36px;text-align:right">${fx.bands[i] > 0 ? '+' : ''}${fx.bands[i]}</span></div>`).join('')}</div>
@@ -2515,7 +2645,8 @@ function openTune(page='play'){
   });
   const tg = (id, key) => { $(id).onchange = async e => { fx[key] = e.target.checked; saveFx(); await applyFx(); if(!box.contains(e.target))return; if (key === 'eq') $('#eqBox').hidden = !fx[key]; $(id).checked = !!fx[key]; }; };
   tg('#fxEq', 'eq'); tg('#fxNorm', 'norm'); tg('#fxVis', 'vis'); tg('#fxKara', 'kara');
-  $('#fxKeep').oninput = e => { fx.keepC = +e.target.value; $('#fxKeepV').textContent = fx.keepC + '%'; saveFx(); if (AE.keep) AE.keep.gain.setTargetAtTime(fx.keepC / 100 * 2, AE.ctx.currentTime, .02); };
+  $('#fxKeep').oninput=e=>{fx.keepC=+e.target.value;$('#fxKeepV').textContent=fx.keepC+'%';saveFx();updateMask()};
+  $('#fxEcho').oninput=e=>{fx.echoCut=+e.target.value;$('#echoValue').textContent=fx.echoCut+'%';saveFx();updateMask()};
   $('#tuneClose').onclick = closeSheet;
 }
 ['#bKara', '#lKara'].forEach(i => $(i).onclick = e => { e.stopPropagation(); toggleKara(); });
@@ -5789,8 +5920,8 @@ class Container {
     { sel: '.sidebar', behind: true },
     { sel: '.main', behind: true },
     { sel: '.player', behind: true },
-    { sel: '#bottomnav', behind: false },
-    { sel: '#mini', behind: false }
+
+
   ]
   var plates = []
   var started = false
