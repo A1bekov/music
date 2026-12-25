@@ -972,17 +972,17 @@ body.is-guest #topAvatar,body.is-guest #topMore,body.is-guest .side-title,body.i
 </style>
 <link rel="stylesheet" href="alpine.css">
 <style>
-body{--scene:var(--mesh);--tint:rgba(246,249,255,.68);--surface:rgba(248,251,255,.68);--edge:#ffffffba;--veil:rgba(238,245,255,.73)}
-:root[data-mode=dark] body{--tint:rgba(4,14,32,.53);--surface:rgba(15,28,50,.62);--edge:#d7eaff57;--veil:rgba(6,15,32,.61);--muted:#ced9ec}
+body{--scene:var(--mesh);--tint:rgba(246,249,255,.63);--surface:rgba(248,251,255,.29);--edge:#ffffffba;--veil:rgba(238,245,255,.16)}
+:root[data-mode=dark] body{--tint:rgba(4,14,32,.47);--surface:rgba(9,21,44,.24);--edge:#d7eaff70;--veil:rgba(6,15,32,.16);--muted:#ced9ec}
 body[data-scene]:not([data-scene=auto]){background:linear-gradient(var(--tint),var(--tint)),var(--scene) center/cover fixed,var(--bg)}
 body:not([data-scene=auto]) .glass-container{display:none!important}
-body .app{--rim:inset 0 1px 1px #ffffff80,inset 0 -1px 1px #aacbff30,0 10px 32px #020c211c}
+body .app{--rim:inset 0 1px 1px #ffffffc9,inset 0 -1px 1px #b1deff85,inset 2px 2px 6px #ffffff26,inset -2px -3px 8px #9bd5ff21,0 10px 30px #020c2121}
 body .app :is(.sidebar,.player,.setcard,.quickFind,.feature,.sections button,.stat),body #mini{
- background:linear-gradient(135deg,#ffffff17,transparent 46%,#c8dfff0a),var(--surface)!important;
+ background:linear-gradient(122deg,#ffffff29,transparent 24%,transparent 70%,#b7e1ff16 94%,#ffffff29),var(--surface)!important;
  border:1px solid var(--edge)!important;box-shadow:var(--rim)!important;
- -webkit-backdrop-filter:blur(25px) saturate(155%)!important;backdrop-filter:blur(25px) saturate(155%)!important}
+ -webkit-backdrop-filter:blur(13px) saturate(155%)!important;backdrop-filter:blur(13px) saturate(155%)!important}
 body .app .main{background:transparent!important;box-shadow:none!important;border:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.app .topbar{background:var(--veil)!important;backdrop-filter:blur(24px)!important;border-radius:24px}
+.app .topbar{background:var(--veil)!important;backdrop-filter:blur(9px)!important;border-radius:24px}
 .quickFind{display:flex;gap:10px;align-items:center;min-height:42px;padding:0 16px;color:var(--text);border-radius:28px;overflow:hidden;white-space:nowrap}
 .quickFind svg{width:21px;height:21px;fill:currentColor;flex:none}
 .app .feature{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;padding:clamp(24px,4vw,62px);margin:14px 0 16px;color:white}
@@ -1015,6 +1015,12 @@ body #nyLights i{background:radial-gradient(#fffef1 20%,var(--c) 65%,#cf7720);bo
 @media(prefers-reduced-motion:reduce){body #nyLights i{animation:none}}
 @media(min-width:821px){body.ny .app{padding-top:26px}.app .content{padding:6px 12px 48px}.app .sidebar{overflow:auto}}
 @media(max-width:820px){.app .quickFind span{display:none}.app .quickFind{justify-content:center;padding:0 6px;min-width:32px;min-height:36px}.app .feature{border-radius:22px}.app .topbar{border-radius:0}.sections button{padding:9px 12px;font-size:14px}.sceneGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.sceneGrid button{min-height:84px}body.ny .topbar{padding-top:calc(21px + env(safe-area-inset-top,0px))}.accountPage .setcard{padding:14px}.accountPage .seg{flex-wrap:wrap}}
+body .app .nav-item.on{background:linear-gradient(130deg,#ffffff29,transparent),color-mix(in srgb,var(--a1) 24%,transparent)!important;color:var(--text)!important;box-shadow:var(--rim)}
+body .app :is(.sidebar,.player),body #mini{border-radius:28px;backdrop-filter:blur(15px) saturate(165%)!important}
+body .app .feature:before{opacity:.86}
+body .app .setcard{background-color:var(--veil)!important}
+:root[data-mode=dark] .app :is(.nav-item,.card,h2,.muted,.player){text-shadow:0 1px 4px #02122b99}
+@media(prefers-reduced-transparency:reduce){body[data-scene]{--surface:var(--bg)!important;--veil:var(--bg)!important}}
 </style>
 </head>
 <body>
