@@ -2487,7 +2487,7 @@ function loadProbe(){
   });
 }
 // Fallback for browsers without AudioWorklet.
-const KARA = { f1: 165, f2: 7200, low: 1, mid: .72, high: 1, cut: -2, cutF: 1500, cutQ: .85 };
+const KARA = { f1: 225, f2: 7200, low: 1, mid: .76, high: 1, cut: -1, cutF: 1500, cutQ: .85 };
 const maskCode = `// Stereo spectral mask. 75% overlap, square-root Hann analysis and synthesis.
 class VocalMask extends AudioWorkletProcessor {
   constructor(){
@@ -2496,21 +2496,21 @@ class VocalMask extends AudioWorkletProcessor {
     this.inL=vec(); this.inR=vec(); this.outL=vec(); this.outR=vec();
     this.m=vec(); this.mi=vec(); this.s=vec(); this.si=vec();
     this.win=vec(); this.cos=vec(); this.sin=vec(); this.rev=new Uint16Array(N);
-    this.tail=vec(); this.avg=vec(); this.mask=vec(); this.band=vec();
+    this.tail=vec(); this.avg=vec(); this.mask=vec(); this.band=vec(); this.drumHold=0;
     this.decay=Math.exp(-256/(sampleRate*.17));
     for(let i=0;i<N;i++){
       this.win[i]=Math.sin(Math.PI*i/N);
       this.cos[i]=Math.cos(2*Math.PI*i/N); this.sin[i]=Math.sin(2*Math.PI*i/N);
       this.rev[i]=(this.rev[i>>1]>>1)|((i&1)<<9);
       const hz=i*sampleRate/N;
-      this.band[i]=Math.max(0,Math.min(1,(hz-110)/155,(9200-hz)/4100));
+      this.band[i]=Math.max(0,Math.min(1,(hz-145)/130,(11500-hz)/3600));
     }
     this.pos=0; this.enabled=false;this.keep=.23;this.echo=.56;
     this.port.onmessage=({data})=>{
       this.keep=data.keep; this.echo=data.echo;
       if(data.enabled&&!this.enabled){
         this.inL.fill(0);this.inR.fill(0);this.outL.fill(0);this.outR.fill(0);
-        this.mask.fill(0);this.tail.fill(0);this.avg.fill(0);this.pos=0;
+        this.mask.fill(0);this.tail.fill(0);this.avg.fill(0);this.drumHold=0;this.pos=0;
       }
       this.enabled=data.enabled;
     };
@@ -2536,26 +2536,36 @@ class VocalMask extends AudioWorkletProcessor {
       m[i]=(l+r)*.5*win[i];s[i]=(l-r)*.5*win[i];mi[i]=si[i]=0;
     }
     this.fft(m,mi,false);this.fft(s,si,false);
+    // Percussive attacks tend to introduce energy in many bands simultaneously.
+    // Detect broadband onsets, allowing a short attack through without restoring sustained vocals.
+    let active=0,rising=0;
+    const lo=Math.ceil(500*1024/sampleRate),hi=Math.floor(11500*1024/sampleRate);
+    for(let i=lo;i<=Math.min(512,hi);i++){
+      const p=m[i]*m[i]+mi[i]*mi[i]+s[i]*s[i]+si[i]*si[i];
+      if(p>0.012){active++;if(p>4*(this.avg[i]+.003))rising++}
+    }
+    const broadband=active>26&&rising>24&&rising/active>.48;
+    this.drumHold=broadband?1:this.drumHold*.68;
     for(let i=0;i<=512;i++){
       const center=m[i]*m[i]+mi[i]*mi[i],edge=s[i]*s[i]+si[i]*si[i];
       const power=center+edge+1e-12;
       const focus=Math.max(0,(center-2.8*edge)/power);
       const onset=Math.max(0,1-3*this.avg[i]/power);
       this.avg[i]+=.16*(power-this.avg[i]);
-      const v=this.band[i]*focus*(1-.58*onset);
+      const v=this.band[i]*focus*(1-.28*onset);
       this.mask[i]+=(v-this.mask[i])*(v>this.mask[i] ? .76 : .42);
       // Suppress diffuse, decaying energy following a strong central component.
       const residual=Math.max(0,1-1.3*power/(this.tail[i]+1e-12))*(1-onset);
       this.tail[i]=Math.max(center*v,this.tail[i]*this.decay);
-      const tailGain=1-this.echo*.86*residual*this.band[i];
-      const midGain=(1-this.mask[i]*(1-this.keep))*tailGain;
-      if(this.keep===0){
-        // Strict mode rejects the common component even at transients.
-        // Dual mono prevents cancellation on a single speaker.
-        const spill=1-this.echo*.94*(1-Math.min(1,10*edge/power))*this.band[i];
-        const gain=1.55*tailGain*spill;
-        m[i]=s[i]*gain;mi[i]=si[i]*gain;s[i]=si[i]=0;
-      }else{      m[i]*=midGain; mi[i]*=midGain;s[i]*=tailGain;si[i]*=tailGain;}
+      const band=this.band[i], drum=this.drumHold;
+      // 0% still preserves bass/kick fundamentals, cymbals and brief drum attacks.
+      // Only the vocal band in the common (center) component is strongly attenuated.
+      const tailGain=1-this.echo*.86*residual*band*(1-drum*.85);
+      const strict=this.keep===0;
+      const retain=strict?0:this.keep;
+      const midGain=Math.max(1-band,drum*.74,1-(1-retain)*this.mask[i])*tailGain;
+      const spill=strict?1-this.echo*.88*(1-Math.min(1,10*edge/power))*band*(1-drum):1;
+      m[i]*=midGain;mi[i]*=midGain;s[i]*=tailGain*spill;si[i]*=tailGain*spill;
       if(i&&i<512){m[1024-i]=m[i];mi[1024-i]=-mi[i];s[1024-i]=s[i];si[1024-i]=-si[i]}
     }
     this.fft(m,mi,true);this.fft(s,si,true);
@@ -2596,11 +2606,6 @@ function updateMask(){
   const enabled=!!fx.kara&&!AE.mono;
   if(AE.mask)AE.mask.port.postMessage({enabled,keep:fx.keepC/100,echo:fx.echoCut/100});
   if(AE.keep)AE.keep.gain.setTargetAtTime(fx.keepC/100,AE.ctx.currentTime,.02);
-  if(AE.strict){
-    const strict=fx.keepC===0,t=AE.ctx.currentTime;
-    AE.strict.gain.setTargetAtTime(strict?1.55:0,t,.008);
-    AE.standard.gain.setTargetAtTime(strict?0:1,t,.008);
-  }
   showKaraState();
   const ctrl=$('#echoControl');if(ctrl)ctrl.hidden=!!AE.ready&&!AE.mask;
 }
@@ -2638,12 +2643,11 @@ async function buildEngine(){
     src.connect(AE.dry); AE.dry.connect(AE.entry);
     src.connect(up); up.connect(sp); sp.connect(mid, 0); sp.connect(mid, 1); sp.connect(side, 0); sp.connect(inv, 1); inv.connect(side);
     mid.connect(AE.anM); side.connect(AE.anS);
-    AE.standard=c.createGain();AE.strict=c.createGain();AE.strict.gain.value=0;
-    side.connect(AE.strict);AE.strict.connect(mix);AE.standard.connect(mix);
-    up.connect(lp); lp.connect(lp2); lp2.connect(gLow); gLow.connect(AE.standard);                                         // низы (бас, бочка): оригинал, стерео
-    side.connect(hp); hp.connect(hp2); hp2.connect(lp3); lp3.connect(lp4); lp4.connect(vcut); vcut.connect(gSide); gSide.connect(AE.standard);  // середина (там голос): только боковой сигнал L−R, центр вычтен
-    mid.connect(cp); cp.connect(cp2); cp2.connect(cp3); cp3.connect(cp4); cp4.connect(gKeep); gKeep.connect(AE.standard);   // часть центра обратно: мелодии, клавиши, соло (вместе с ними вернётся и немного голоса)
-    up.connect(hh); hh.connect(hh2); hh2.connect(gHigh); gHigh.connect(AE.standard);                                       // верха (тарелки, хэт, малый барабан): оригинал, стерео
+
+    up.connect(lp); lp.connect(lp2); lp2.connect(gLow); gLow.connect(mix);                                         // низы (бас, бочка): оригинал, стерео
+    side.connect(hp); hp.connect(hp2); hp2.connect(lp3); lp3.connect(lp4); lp4.connect(vcut); vcut.connect(gSide); gSide.connect(mix);  // середина (там голос): только боковой сигнал L−R, центр вычтен
+    mid.connect(cp); cp.connect(cp2); cp2.connect(cp3); cp3.connect(cp4); cp4.connect(gKeep); gKeep.connect(mix);   // часть центра обратно: мелодии, клавиши, соло (вместе с ними вернётся и немного голоса)
+    up.connect(hh); hh.connect(hh2); hh2.connect(gHigh); gHigh.connect(mix);                                       // верха (тарелки, хэт, малый барабан): оригинал, стерео
     mix.connect(lim); lim.connect(AE.wet); AE.wet.connect(AE.entry);
     let n = AE.entry; [...AE.filters, AE.comp, AE.makeup, AE.an].forEach(x => { n.connect(x); n = x; }); n.connect(c.destination);
     await installMask(c,up,lim,mix);
@@ -2677,8 +2681,8 @@ function showKaraState(){
   const el=$('#karaState');if(!el)return;
   el.textContent=!fx.kara?'Включите минусовку, чтобы применить настройки.':
     AE.mono?'Моно · играет оригинал. Отделить голос по каналам нельзя.':
-    fx.keepC===0?'Максимум · центр полностью вычтен. Могут пропасть бас и другие инструменты в центре.':
-    'Левее — тише голос. На 0% включается полное вычитание центра.';
+    fx.keepC===0?'Максимум · сильное подавление вокала с сохранением баса и ударных. Возможны остатки голоса.':
+    'Левее — сильнее подавление вокала. Бас и удары сохраняются и на 0%.';
 }
 /* если запись моно (левый и правый канал одинаковы), голос вычесть нельзя — тогда играем оригинал и говорим об этом */
 function karaWatch(){
